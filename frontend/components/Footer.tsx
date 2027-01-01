@@ -5,19 +5,9 @@ const Footer = () => {
 		<footer className='bg-[#2A3F54] text-white py-6'>
 			<div className='container mx-auto px-4'>
 				<div className='flex flex-col md:flex-row justify-between items-center gap-6'>
-					{/* Лого SHAMS */}
-					{/*<div className='flex items-center'>
-						<Image
-							src='/images/logo/shams-logo.svg'
-							alt='SHAMS logo'
-							width={64}
-							height={64}
-							className='ml-2'
-						/>
-					</div> */}
 					{/* Copyright */}
 					<div className='text-white text-sm order-3 md:order-2'>
-						Copyright © {new Date().getFullYear()} RPO3. All Right Reserved.
+						Copyright © {new Date().getFullYear()} Dombra Master
 					</div>
 
 					{/* Address and Social */}
@@ -30,9 +20,7 @@ const Footer = () => {
 								height={16}
 							/>
 							<div>
-								INTC, Almaty,
-								<br />
-								Qazaqstan
+								Almaty, Qazaqstan
 							</div>
 						</div>
 					</div>

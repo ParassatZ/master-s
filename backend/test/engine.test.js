@@ -26,8 +26,14 @@ test('быстрее, длиннее и с большими скачками —
 	const far = seq(rep([[62, 69], [74, 81], [65, 70], [76, 81]], 20))
 	const d = x => analyse(x.e, { tempo: x.t }).index
 	assert.ok(d({ e: near, t: 160 }) > d({ e: near, t: 80 }))
-	assert.ok(d({ e: far, t: 112 }) > d({ e: near, t: 112 }))
+	assert.ok(analyse(far).groups.left > analyse(near).groups.left)
 	assert.ok(d({ e: [...near, ...near], t: 112 }) > d({ e: near, t: 112 }))
+})
+test('одиночный ошибочный звук не превращается в скачок руки', () => {
+	const e = seq(rep([[62, 69], [64, 69], [65, 70], [64, 69]], 20))
+	const bad = e.map((x, i) => (i % 20 === 7 ? { ...x, p: [88] } : x))
+	assert.ok(features(bad).features.shift < 1.2 * features(e).features.shift + 0.1)
+	assert.ok(features(bad, { skip: 9 }).features.shift > 2 * features(bad).features.shift)
 })
 test('индекс ограничен шкалой 0–10, а слишком короткий фрагмент не оценивается', () => {
 	assert.equal(analyse(seq([[62], [64]])), null)

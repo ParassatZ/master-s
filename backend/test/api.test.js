@@ -101,6 +101,13 @@ else {
 		assert.equal((await call('DELETE', `/sheet-music/${s.id}`, null, other)).s, 403)
 		assert.equal((await call('DELETE', `/sheet-music/${s.id}`)).s, 200)
 	})
+	test('страницы нот отдаются картинкой, лишней страницы нет', async () => {
+		const s = (await call('GET', '/sheet-music?limit=1')).b[0]
+		const r = await fetch(`${base}/sheet-music/${s.id}/page/1`)
+		if (r.status === 500) return // на машине нет poppler: сайт покажет PDF
+		assert.equal(r.headers.get('content-type'), 'image/png')
+		assert.equal((await fetch(`${base}/sheet-music/${s.id}/page/${s.pages + 1}`)).status, 404)
+	})
 	test('комментарии: ответы, чужое не удалить, частота ограничена', async () => {
 		const id = (await call('GET', '/sheet-music?limit=1')).b[0].id
 		const c = (await call('POST', '/comments', { contentType: 'sheet_music', contentId: id, content: 'Керемет!' })).b.comment

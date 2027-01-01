@@ -26,10 +26,12 @@ async function seed() {
 			[process.env.ADMIN_USERNAME || 'admin', process.env.ADMIN_EMAIL, await bcrypt.hash(process.env.ADMIN_PASSWORD, 10)]
 		)
 	let sheets = 0
-	for (const s of read('catalog.json')) {
+	// library/channel — необязательный пакет нот, в открытый репозиторий он не входит
+	const all = [...read('catalog.json').map(s => ({ ...s, dir: 'sheets' })), ...read('channel/catalog.json').map(s => ({ ...s, dir: 'channel' }))]
+	for (const s of all) {
 		const has = await pool.query('SELECT 1 FROM sheet_music WHERE title = $1 AND composer = $2', [s.title, s.composer])
-		if (has.rowCount || !fs.existsSync(path.join(LIB, 'sheets', s.file))) continue
-		copy(path.join(LIB, 'sheets', s.file), path.join(dirs.sheets, s.file))
+		if (has.rowCount || !fs.existsSync(path.join(LIB, s.dir, s.file))) continue
+		copy(path.join(LIB, s.dir, s.file), path.join(dirs.sheets, s.file))
 		const d = s.difficulty
 		await pool.query(
 			`INSERT INTO sheet_music (title, composer, tempo, file_path, pages, user_id, difficulty, difficulty_index, difficulty_data, difficulty_source, analysis_status)

@@ -1,1 +1,380 @@
-[{"title": "adai", "composer": "Құрманғазы", "file": "adai.pdf", "difficulty": {"level": "beginner", "index": 3.0, "groups": {"left": 0.5, "strings": 0.4, "right": 0.5, "rhythm": 0.5, "volume": 0.7}, "features": {}, "meta": {"events": 300, "bpm": 112, "seconds": 90}}}, {"title": "ake-tolgauy", "composer": "Құрманғазы", "file": "ake-tolgauy.pdf", "difficulty": {"level": "beginner", "index": 3.4, "groups": {"left": 0.5, "strings": 0.4, "right": 0.5, "rhythm": 0.5, "volume": 0.7}, "features": {}, "meta": {"events": 300, "bpm": 112, "seconds": 90}}}, {"title": "alatau", "composer": "Құрманғазы", "file": "alatau.pdf", "difficulty": {"level": "beginner", "index": 3.8, "groups": {"left": 0.5, "strings": 0.4, "right": 0.5, "rhythm": 0.5, "volume": 0.7}, "features": {}, "meta": {"events": 300, "bpm": 112, "seconds": 90}}}, {"title": "aqsaq-qulan", "composer": "Құрманғазы", "file": "aqsaq-qulan.pdf", "difficulty": {"level": "intermediate", "index": 4.2, "groups": {"left": 0.5, "strings": 0.4, "right": 0.5, "rhythm": 0.5, "volume": 0.7}, "features": {}, "meta": {"events": 300, "bpm": 112, "seconds": 90}}}, {"title": "Балбырауын", "composer": "Құрманғазы", "file": "balbyrauyn.pdf", "difficulty": {"level": "intermediate", "index": 4.6, "groups": {"left": 0.5, "strings": 0.4, "right": 0.5, "rhythm": 0.5, "volume": 0.7}, "features": {}, "meta": {"events": 300, "bpm": 112, "seconds": 90}}}, {"title": "jumyr-qylysh", "composer": "Құрманғазы", "file": "jumyr-qylysh.pdf", "difficulty": {"level": "intermediate", "index": 5.0, "groups": {"left": 0.5, "strings": 0.4, "right": 0.5, "rhythm": 0.5, "volume": 0.7}, "features": {}, "meta": {"events": 300, "bpm": 112, "seconds": 90}}}, {"title": "korogly", "composer": "Құрманғазы", "file": "korogly.pdf", "difficulty": {"level": "advanced", "index": 5.4, "groups": {"left": 0.5, "strings": 0.4, "right": 0.5, "rhythm": 0.5, "volume": 0.7}, "features": {}, "meta": {"events": 300, "bpm": 112, "seconds": 90}}}, {"title": "qairan-ake", "composer": "Құрманғазы", "file": "qairan-ake.pdf", "difficulty": {"level": "advanced", "index": 5.800000000000001, "groups": {"left": 0.5, "strings": 0.4, "right": 0.5, "rhythm": 0.5, "volume": 0.7}, "features": {}, "meta": {"events": 300, "bpm": 112, "seconds": 90}}}, {"title": "qudasha", "composer": "Құрманғазы", "file": "qudasha.pdf", "difficulty": {"level": "advanced", "index": 6.2, "groups": {"left": 0.5, "strings": 0.4, "right": 0.5, "rhythm": 0.5, "volume": 0.7}, "features": {}, "meta": {"events": 300, "bpm": 112, "seconds": 90}}}]
+[
+ {
+  "title": "Қайран әке",
+  "composer": "Н. Сүлейменұлы",
+  "file": "qairan-ake.pdf",
+  "tempo": null,
+  "pages": 2,
+  "difficulty": {
+   "level": "intermediate",
+   "index": 4.85,
+   "groups": {
+    "left": 0.28937624438766407,
+    "strings": 0.4797260395294257,
+    "right": 0.5557089160466118,
+    "rhythm": 0.4980768451501978,
+    "volume": 0.46397696569505753
+   },
+   "features": {
+    "shift": 0.9061155239353892,
+    "bigShift": 0.7925696594427244,
+    "stretch": 0.14580176414022855,
+    "register": 2.45,
+    "fretted2": 0.20806451612903226,
+    "independence": 0.10483870967741936,
+    "density": 4.220433436532508,
+    "fast": 0.325508607198748,
+    "rhythmEntropy": 2.412671513808079,
+    "meterVar": 0.33991388469291944,
+    "length": 639,
+    "vocabulary": 3.634459762182835
+   },
+   "meta": {
+    "bpm": 112,
+    "tuning": [
+     62,
+     69
+    ],
+    "events": 639,
+    "placed": 620,
+    "seconds": 151
+   }
+  }
+ },
+ {
+  "title": "Адай",
+  "composer": "Құрманғазы",
+  "file": "adai.pdf",
+  "tempo": "Жылдам, тегеурінді",
+  "pages": 3,
+  "difficulty": {
+   "level": "intermediate",
+   "index": 5.15,
+   "groups": {
+    "left": 0.5024136953568883,
+    "strings": 0.5465837123631101,
+    "right": 0.5744570421349451,
+    "rhythm": 0.3663054855713169,
+    "volume": 0.5077091385154862
+   },
+   "features": {
+    "shift": 2.0278954162923335,
+    "bigShift": 2.625445897740785,
+    "stretch": 0.28529833920049513,
+    "register": 6.5048951048951045,
+    "fretted2": 0.3734265734265734,
+    "independence": 0.13706293706293707,
+    "density": 5.396749900911613,
+    "fast": 0.2959459459459459,
+    "rhythmEntropy": 1.9759690605131788,
+    "meterVar": 0.13627894308625627,
+    "length": 740,
+    "vocabulary": 4.456316570172638
+   },
+   "meta": {
+    "bpm": 138,
+    "tuning": [
+     62,
+     69
+    ],
+    "events": 740,
+    "placed": 715,
+    "seconds": 137
+   }
+  }
+ },
+ {
+  "title": "Балбырауын",
+  "composer": "Құрманғазы",
+  "file": "balbyrauyn.pdf",
+  "tempo": "Шапшаң, шалқыта",
+  "pages": 3,
+  "difficulty": {
+   "level": "advanced",
+   "index": 5.25,
+   "groups": {
+    "left": 0.5913994303728612,
+    "strings": 0.5500959229765691,
+    "right": 0.6139042637541883,
+    "rhythm": 0.4711761295828668,
+    "volume": 0.5034742547396216
+   },
+   "features": {
+    "shift": 2.756885925238935,
+    "bigShift": 4.772334293948126,
+    "stretch": 0.3859551645822195,
+    "register": 8.336492890995261,
+    "fretted2": 0.5718799368088467,
+    "independence": 0.13902053712480253,
+    "density": 5.709125840537944,
+    "fast": 0.38854489164086686,
+    "rhythmEntropy": 2.68981537689049,
+    "meterVar": 0.2451691820056266,
+    "length": 646,
+    "vocabulary": 4.9349101959173955
+   },
+   "meta": {
+    "bpm": 138,
+    "tuning": [
+     62,
+     67
+    ],
+    "events": 646,
+    "placed": 633,
+    "seconds": 113
+   }
+  }
+ },
+ {
+  "title": "Жұмыр қылыш",
+  "composer": "Махамбет",
+  "file": "jumyr-qylysh.pdf",
+  "tempo": "Екпінді, жүрдек",
+  "pages": 6,
+  "difficulty": {
+   "level": "advanced",
+   "index": 5.81,
+   "groups": {
+    "left": 0.593917521772049,
+    "strings": 0.4394798087689597,
+    "right": 0.6611418374668775,
+    "rhythm": 0.6209718577275344,
+    "volume": 0.5550303273351836
+   },
+   "features": {
+    "shift": 4.00616984552519,
+    "bigShift": 3.8995290423861855,
+    "stretch": 0.3976718803136657,
+    "register": 7.149870801033591,
+    "fretted2": 0.5129198966408268,
+    "independence": 0.08914728682170543,
+    "density": 6.427001569858713,
+    "fast": 0.5235955056179775,
+    "rhythmEntropy": 3.18555346958904,
+    "meterVar": 0.7114764312918612,
+    "length": 890,
+    "vocabulary": 5.420297812356006
+   },
+   "meta": {
+    "bpm": 138,
+    "tuning": [
+     60,
+     67
+    ],
+    "events": 890,
+    "placed": 774,
+    "seconds": 138
+   }
+  }
+ },
+ {
+  "title": "Алатау",
+  "composer": "Құрманғазы",
+  "file": "alatau.pdf",
+  "tempo": "Орташа, баппен",
+  "pages": 3,
+  "difficulty": {
+   "level": "intermediate",
+   "index": 4.99,
+   "groups": {
+    "left": 0.4328163261516843,
+    "strings": 0.4785990526668955,
+    "right": 0.3851980437292788,
+    "rhythm": 0.3919032321084833,
+    "volume": 0.5395154605936554
+   },
+   "features": {
+    "shift": 1.2688555292565655,
+    "bigShift": 1.426751592356688,
+    "stretch": 0.307056995929209,
+    "register": 5.729499467518637,
+    "fretted2": 0.422790202342918,
+    "independence": 0.10436634717784878,
+    "density": 3.274734607218684,
+    "fast": 0.10269709543568464,
+    "rhythmEntropy": 1.986580465059572,
+    "meterVar": 0.17204287262633602,
+    "length": 964,
+    "vocabulary": 4.424286764872114
+   },
+   "meta": {
+    "bpm": 104,
+    "tuning": [
+     62,
+     69
+    ],
+    "events": 964,
+    "placed": 939,
+    "seconds": 294
+   }
+  }
+ },
+ {
+  "title": "Құдаша",
+  "composer": "Дәулеткерей",
+  "file": "qudasha.pdf",
+  "tempo": "Жүрдек",
+  "pages": 5,
+  "difficulty": {
+   "level": "intermediate",
+   "index": 5.13,
+   "groups": {
+    "left": 0.45761758096514793,
+    "strings": 0.6003906233763475,
+    "right": 0.4935235292246791,
+    "rhythm": 0.4549550602111633,
+    "volume": 0.5223039284602791
+   },
+   "features": {
+    "shift": 2.1598793811128147,
+    "bigShift": 1.3856291182930656,
+    "stretch": 0.29173162802704367,
+    "register": 5.450722733245729,
+    "fretted2": 0.4375821287779238,
+    "independence": 0.17082785808147175,
+    "density": 4.820834640727957,
+    "fast": 0.1724550898203593,
+    "rhythmEntropy": 2.115393393451927,
+    "meterVar": 0.2742750297149411,
+    "length": 835,
+    "vocabulary": 4.440495395695547
+   },
+   "meta": {
+    "bpm": 138,
+    "tuning": [
+     62,
+     69
+    ],
+    "events": 835,
+    "placed": 761,
+    "seconds": 173
+   }
+  }
+ },
+ {
+  "title": "Көроғлы",
+  "composer": "Дәулеткерей",
+  "file": "korogly.pdf",
+  "tempo": "Байсалды, сазбен",
+  "pages": 4,
+  "difficulty": {
+   "level": "beginner",
+   "index": 4.64,
+   "groups": {
+    "left": 0.4069879166946585,
+    "strings": 0.6508965607020216,
+    "right": 0.5279183151571235,
+    "rhythm": 0.5809205171414007,
+    "volume": 0.4371003680883716
+   },
+   "features": {
+    "shift": 1.2421176476490314,
+    "bigShift": 1.3716864072194022,
+    "stretch": 0.26855139118486976,
+    "register": 4.569593147751606,
+    "fretted2": 0.7323340471092077,
+    "independence": 0.21199143468950749,
+    "density": 2.760518894529047,
+    "fast": 0.40165631469979296,
+    "rhythmEntropy": 3.1505525709349107,
+    "meterVar": 0.5084027887998462,
+    "length": 483,
+    "vocabulary": 3.864219932803267
+   },
+   "meta": {
+    "bpm": 76,
+    "tuning": [
+     62,
+     67
+    ],
+    "events": 483,
+    "placed": 467,
+    "seconds": 175
+   }
+  }
+ },
+ {
+  "title": "Әке толғауы",
+  "composer": "Белгісіз автор",
+  "file": "ake-tolgauy.pdf",
+  "tempo": null,
+  "pages": 1,
+  "difficulty": {
+   "level": "beginner",
+   "index": 4.73,
+   "groups": {
+    "left": 0.5334036694384293,
+    "strings": 0.3735420188078406,
+    "right": 0.7022903391885476,
+    "rhythm": 0.5269913344004036,
+    "volume": 0.40371730032165243
+   },
+   "features": {
+    "shift": 2.400090442520258,
+    "bigShift": 4.785046728971963,
+    "stretch": 0.2698469322059866,
+    "register": 5.372881355932203,
+    "fretted2": 0.2305084745762712,
+    "independence": 0.06779661016949153,
+    "density": 6.320249221183801,
+    "fast": 0.8233438485804416,
+    "rhythmEntropy": 2.854624222118439,
+    "meterVar": 0.36217203870030623,
+    "length": 317,
+    "vocabulary": 4.356377242586837
+   },
+   "meta": {
+    "bpm": 112,
+    "tuning": [
+     62,
+     69
+    ],
+    "events": 317,
+    "placed": 295,
+    "seconds": 50
+   }
+  }
+ },
+ {
+  "title": "Ақсақ құлан",
+  "composer": "Кетбұға",
+  "file": "aqsaq-qulan.pdf",
+  "tempo": "Зарлы, шапшаң екпінмен",
+  "pages": 5,
+  "difficulty": {
+   "level": "advanced",
+   "index": 6.22,
+   "groups": {
+    "left": 0.5876216771427532,
+    "strings": 0.27862876280150717,
+    "right": 0.7355783385090477,
+    "rhythm": 0.5340145481693868,
+    "volume": 0.594828511300004
+   },
+   "features": {
+    "shift": 4.086789824560789,
+    "bigShift": 4.471028037383177,
+    "stretch": 0.2736790353527925,
+    "register": 8.125269978401727,
+    "fretted2": 0.5262778977681786,
+    "independence": 0.043916486681065514,
+    "density": 8.231277258566978,
+    "fast": 0.8565459610027855,
+    "rhythmEntropy": 2.6165705505955104,
+    "meterVar": 0.4181451901196203,
+    "length": 1436,
+    "vocabulary": 4.749990599569765
+   },
+   "meta": {
+    "bpm": 138,
+    "tuning": [
+     60,
+     67
+    ],
+    "events": 1436,
+    "placed": 1389,
+    "seconds": 174
+   }
+  }
+ }
+]

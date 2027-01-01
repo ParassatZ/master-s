@@ -29,7 +29,8 @@ try {
 	ok(true, 'поиск находит «Балбырауын»')
 	await page.getByRole('link', { name: 'Қарау' }).first().click()
 	await see('Неге мұндай күрделі?')
-	await page.waitForTimeout(1500)
+	await page.waitForFunction(() => { const i = document.querySelector('img[alt$="1-бет"]'); return i && i.complete && i.naturalWidth > 1000 })
+	ok(true, 'страница нот показана картинкой')
 	await shot('03-piece')
 
 	await page.goto(`${URL}/model`)

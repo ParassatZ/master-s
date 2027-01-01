@@ -12,6 +12,7 @@ const { authenticateToken, optionalAuth } = require('../middleware/authMiddlewar
 const { sheetMusicValidation } = require('../validators/sheetMusicValidator')
 const { award } = require('../services/achievements')
 const analysis = require('../services/analysis')
+const pages = require('../services/pages')
 
 const bad = msg => Object.assign(new Error(msg), { status: 400 })
 const upload = multer({
@@ -87,6 +88,13 @@ router.get('/:id(\\d+)', optionalAuth, h(async (req, res) => {
 	res.json({ ...shape(rows[0]), difficultyData: rows[0].difficulty_data })
 }))
 
+router.get('/:id(\\d+)/page/:n(\\d+)', h(async (req, res) => {
+	const { rows } = await pool.query('SELECT file_path, pages FROM sheet_music WHERE id = $1', [req.params.id])
+	const n = +req.params.n
+	if (!rows[0]?.file_path || n < 1 || n > rows[0].pages) return res.status(404).json({ error: 'Бет табылмады' })
+	res.set('Cache-Control', 'public, max-age=86400').sendFile(await pages.render(path.basename(rows[0].file_path), n))
+}))
+
 router.get('/:id(\\d+)/download', h(async (req, res) => {
 	const { rows } = await pool.query('UPDATE sheet_music SET downloads = downloads + 1 WHERE id = $1 RETURNING title, file_path', [req.params.id])
 	if (!rows[0]?.file_path) return res.status(404).json({ error: 'Файл табылмады' })
@@ -108,9 +116,9 @@ router.post('/', authenticateToken, (req, res, next) => upload(req, res, e => (e
 	const { title, composer, description, tempo, tags } = req.body
 	const manual = ['beginner', 'intermediate', 'advanced'].includes(req.body.difficulty) ? req.body.difficulty : null
 	const { rows } = await pool.query(
-		`INSERT INTO sheet_music (title, composer, description, tempo, file_path, difficulty, analysis_status, user_id)
-		 VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7) RETURNING *`,
-		[title, composer, description || '', tempo || null, `uploads/sheet_music/${pdf.filename}`, manual || 'intermediate', req.user.id]
+		`INSERT INTO sheet_music (title, composer, description, tempo, file_path, difficulty, analysis_status, user_id, pages)
+		 VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7, $8) RETURNING *`,
+		[title, composer, description || '', tempo || null, `uploads/sheet_music/${pdf.filename}`, manual || 'intermediate', req.user.id, Math.min(await pages.count(pdf.path), 200)]
 	)
 	const id = rows[0].id
 	for (const t of [].concat(tags || []).map(t => String(t).trim()).filter(Boolean).slice(0, 10))
@@ -148,6 +156,7 @@ router.post('/:id(\\d+)/analyse', authenticateToken, own, h(async (req, res) => 
 router.delete('/:id(\\d+)', authenticateToken, own, h(async (req, res) => {
 	await pool.query('DELETE FROM sheet_music WHERE id = $1', [req.params.id])
 	await rm(req.sheet.file_path)
+	if (req.sheet.file_path) pages.forget(path.basename(req.sheet.file_path))
 	res.json({ message: 'Жойылды' })
 }))
 module.exports = router

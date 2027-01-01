@@ -49,15 +49,15 @@ const HomeBanner = () => {
 					{/* Поиск */}
 					<form
 						onSubmit={handleSearch}
-						className='relative max-w-xl opacity-50 outline-white outline-2 outline-offset-1 rounded-full'
+						className='relative max-w-xl outline-white/50 outline-2 outline-offset-1 rounded-full'
 						onClick={focusSearchInput}
 					>
-						<div className='relative bg-white bg-opacity-20 border border-white border-opacity-50 rounded-full overflow-hidden'>
+						<div className='relative bg-white/90 border border-white/50 rounded-full overflow-hidden'>
 							<input
 								ref={searchInputRef}
 								type='text'
 								placeholder='Күй немесе әннің атауын іздеу...'
-								className='w-full bg-transparent text-black placeholder-white placeholder-opacity-50 px-4 py-3 sm:pl-6 sm:py-4 pr-14 focus:outline-none text-sm sm:text-base'
+								className='w-full bg-transparent text-black placeholder-black/60 px-4 py-3 sm:pl-6 sm:py-4 pr-14 focus:outline-none text-sm sm:text-base'
 								value={searchQuery}
 								onChange={e => setSearchQuery(e.target.value)}
 							/>

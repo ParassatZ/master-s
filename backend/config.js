@@ -11,6 +11,7 @@ const dirs = {
 	avatars: path.join(dataDir, 'avatars'),
 	videos: path.join(dataDir, 'videos'),
 	sheets: path.join(dataDir, 'sheet_music'),
+	pages: path.join(dataDir, 'pages'),
 }
 Object.values(dirs).forEach(d => fs.mkdirSync(d, { recursive: true }))
 

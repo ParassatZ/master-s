@@ -1,0 +1,21 @@
+{
+ "note": "медианы по 45 записям корпуса; границы уровней — терцили индекса",
+ "half": {
+  "shift": 4.8686,
+  "bigShift": 10.1578,
+  "stretch": 0.3775,
+  "register": 7.2611,
+  "fretted2": 0.524,
+  "independence": 0.1127,
+  "density": 3.8625,
+  "fast": 0.2563,
+  "rhythmEntropy": 2.8288,
+  "meterVar": 0.3436,
+  "length": 541.0,
+  "vocabulary": 4.4861
+ },
+ "cut": [
+  4.68,
+  5.21
+ ]
+}

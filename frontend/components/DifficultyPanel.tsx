@@ -40,7 +40,7 @@ export default function DifficultyPanel({ level, index, status, source, data, ca
 				<DifficultyBadge level={level} index={index} />
 			</div>
 			<p className='mt-2'>
-				Негізгі қиындық: <b>{GROUPS[top[0]].label.toLowerCase()}</b> және <b>{GROUPS[top[1]].label.toLowerCase()}</b>.
+				Жалпы баға негізінен шығарманың көлеміне байланысты. Техникада назар аударыңыз: <b>{GROUPS[top[0]].label.toLowerCase()}</b> және <b>{GROUPS[top[1]].label.toLowerCase()}</b>.
 			</p>
 			<dl className='mt-4 space-y-3'>
 				{(Object.keys(GROUPS) as (keyof Groups)[]).map(k => (

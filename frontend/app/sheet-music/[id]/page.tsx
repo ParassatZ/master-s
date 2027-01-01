@@ -25,6 +25,7 @@ interface Sheet {
 	difficultyIndex: number | null
 	difficultySource: string
 	analysisStatus: string
+	pages: number
 	difficultyData: { groups: Groups; meta: { events: number; bpm: number; seconds: number } } | null
 	authorId: number
 	isFavorite: boolean
@@ -38,6 +39,7 @@ export default function SheetPage() {
 	const [error, setError] = useState('')
 	const [comments, setComments] = useState<CommentType[] | null>(null)
 	const [text, setText] = useState('')
+	const [asPdf, setAsPdf] = useState(false) // запасной показ, если сервер не смог сделать картинки
 	const [busy, setBusy] = useState(false)
 
 	const load = useCallback(() =>
@@ -111,8 +113,18 @@ export default function SheetPage() {
 					<div>
 						{sheet.fileUrl ? (
 							<>
-								<iframe src={`${sheet.fileUrl}#view=FitH&navpanes=0`} title={`${sheet.title} нотасы`} className='h-[80vh] w-full rounded-[20px] border border-[#2A3F54]/15' />
-								<a href={sheet.fileUrl} target='_blank' rel='noopener noreferrer' className='mt-3 inline-block underline'>Жаңа бетте ашу</a>
+								{asPdf ? (
+									<iframe src={`${sheet.fileUrl}#view=FitH&navpanes=0`} title={`${sheet.title} нотасы`} className='h-[80vh] w-full rounded-[20px] border border-[#2A3F54]/15' />
+								) : (
+									<div className='space-y-4'>
+										{Array.from({ length: sheet.pages || 1 }, (_, i) => (
+											// eslint-disable-next-line @next/next/no-img-element
+											<img key={i} src={`/api/sheet-music/${sheet.id}/page/${i + 1}`} alt={`${sheet.title}, ${i + 1}-бет`} loading={i ? 'lazy' : 'eager'} onError={() => setAsPdf(true)}
+												className='min-h-40 w-full rounded-[20px] border border-[#2A3F54]/15 bg-white' />
+										))}
+									</div>
+								)}
+								<a href={sheet.fileUrl} target='_blank' rel='noopener noreferrer' className='mt-3 inline-block underline'>PDF түрінде ашу</a>
 							</>
 						) : <p className='rounded-[20px] bg-[#FBF7F4] p-8'>Бұл шығармаға файл тіркелмеген.</p>}
 					</div>

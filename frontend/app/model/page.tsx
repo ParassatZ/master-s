@@ -17,7 +17,7 @@ export default function ModelPage() {
 		<div className='min-h-screen bg-[#FBF7F4] text-[#2A3F54]'>
 			<div className='mx-auto max-w-4xl px-4 py-10'>
 				<h1 className='text-4xl font-bold'>Күрделілік моделі</h1>
-				<p className='mt-4 text-lg'>Бұл баға нотаның өзінен есептеледі: жүйе сканнан дыбыстарды таниды, екі ішекте ең қолайлы саусақ қойылымын табады және бес топ белгіні өлшейді. Баға 0-ден 10-ға дейін.</p>
+				<p className='mt-4 text-lg'>Бұл баға нотаның өзінен есептеледі: жүйе сканнан дыбыстарды таниды, екі ішекте ең қолайлы саусақ қойылымын табады және бес топ белгіні өлшейді. Топтардың салмағы музыка мектебі бағдарламасындағы сыныптар бойынша бапталды: мектеп ең алдымен шығарманың көлемін ескереді екен, сондықтан көлемнің салмағы ең үлкен. Қалған топтар нақты қай техникаға көңіл бөлу керегін көрсетеді. Баға 0-ден 10-ға дейін.</p>
 				<dl className='mt-8 space-y-4'>
 					{(Object.keys(GROUPS) as (keyof Groups)[]).map(k => <div key={k} className='flex flex-wrap gap-x-4'><dt className='w-28 font-bold'>{GROUPS[k].label}</dt><dd className='flex-1'>{GROUPS[k].hint}</dd></div>)}
 				</dl>
