@@ -1,54 +1,59 @@
-version: '3.8'
-
+# Запуск: docker compose up --build -d   ->  http://localhost:3000
 services:
-  # Сервис для PostgreSQL
   postgres:
-    image: postgres:14-alpine
-    restart: always
+    image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: dombyra
-      POSTGRES_PASSWORD: dombyrapassword
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dombyra}
       POSTGRES_DB: dombyra
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    ports:
-      - '5432:5432'
+    volumes: [pg:/var/lib/postgresql/data]
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U dombyra']
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      interval: 5s
+      retries: 20
 
-  # Сервис для Backend
   backend:
-    build:
-      context: .
-      dockerfile: Dockerfile.backend
-    restart: always
+    build: { context: ., dockerfile: backend/Dockerfile }
+    restart: unless-stopped
     depends_on:
-      postgres:
-        condition: service_healthy
+      postgres: { condition: service_healthy }
     environment:
-      NODE_ENV: production
-      PORT: 5000
-      DATABASE_URL: postgres://dombyra:dombyrapassword@postgres:5432/dombyra
-      JWT_SECRET: your_jwt_secret_key
-    ports:
-      - '5000:5000'
+      DATABASE_URL: postgres://dombyra:${POSTGRES_PASSWORD:-dombyra}@postgres:5432/dombyra
+      JWT_SECRET: ${JWT_SECRET:-local-only-change-me}
+      FRONTEND_URL: ${SITE_URL:-http://localhost:3000}
+      CORS_ORIGIN: ${SITE_URL:-http://localhost:3000}
+      SEED: 'true'
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
+      SENDGRID_FROM_EMAIL: ${SENDGRID_FROM_EMAIL:-}
+    volumes: [files:/data]
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:5000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      retries: 30
 
-  # Сервис для Frontend
   frontend:
-    build:
-      context: .
-      dockerfile: Dockerfile.frontend
-    restart: always
+    build: ./frontend
+    restart: unless-stopped
     depends_on:
-      - backend
+      backend: { condition: service_healthy }
     environment:
-      NODE_ENV: production
-      NEXT_PUBLIC_API_URL: http://backend:5000
-    ports:
-      - '3000:3000'
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+    ports: ['${WEB_BIND:-3000}:3000']
+
+  # Включается на сервере с доменом: docker compose --profile web up -d
+  caddy:
+    image: caddy:2-alpine
+    profiles: [web]
+    restart: unless-stopped
+    depends_on: [frontend]
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to frontend:3000
+    ports: ['80:80', '443:443']
+    volumes: [caddy:/data]
 
 volumes:
-  postgres_data:
+  pg:
+  files:
+  caddy:

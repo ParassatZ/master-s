@@ -2,7 +2,9 @@ const sgMail = require('@sendgrid/mail')
 require('dotenv').config()
 
 // Устанавливаем API ключ SendGrid
-sgMail.setApiKey(process.env.SENDGRID_API_KEY)
+const enabled = Boolean(process.env.SENDGRID_API_KEY)
+if (enabled) sgMail.setApiKey(process.env.SENDGRID_API_KEY)
+else console.warn('SENDGRID_API_KEY не задан: письма не отправляются')
 
 /**
  * Отправляет письмо для восстановления пароля
@@ -12,13 +14,12 @@ sgMail.setApiKey(process.env.SENDGRID_API_KEY)
  * @returns {Promise<boolean>} - Результат отправки
  */
 async function sendPasswordResetEmail(email, resetToken, language = 'kz') {
+	if (!enabled) return false
 	try {
 		const resetUrl = `${
 			process.env.FRONTEND_URL || 'http://localhost:3000'
 		}/auth/new-password?token=${resetToken}`
 
-		console.log('Generated password reset URL:', resetUrl)
-		console.log('Reset token for email', email, ':', resetToken)
 
 		let subject, htmlContent
 
@@ -75,7 +76,6 @@ async function sendPasswordResetEmail(email, resetToken, language = 'kz') {
 		}
 
 		await sgMail.send(msg)
-		console.log(`Email для восстановления пароля успешно отправлен на ${email}`)
 		return true
 	} catch (error) {
 		console.error('Ошибка при отправке email для восстановления пароля:', error)
@@ -94,6 +94,7 @@ async function sendPasswordResetEmail(email, resetToken, language = 'kz') {
  * @returns {Promise<boolean>} - Результат отправки
  */
 async function sendWelcomeEmail(email, name, language = 'kz') {
+	if (!enabled) return false
 	try {
 		let subject, htmlContent
 
@@ -148,7 +149,6 @@ async function sendWelcomeEmail(email, name, language = 'kz') {
 		}
 
 		await sgMail.send(msg)
-		console.log(`Приветственный email успешно отправлен на ${email}`)
 		return true
 	} catch (error) {
 		console.error('Ошибка при отправке приветственного email:', error)

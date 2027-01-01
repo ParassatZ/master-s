@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 
 // Маршруты, которые требуют авторизации
-const protectedRoutes = ['/profile', '/dashboard', '/videos']
+const protectedRoutes = ['/profile', '/learn', '/videos/', '/sheet-music/upload']
 
 // Маршруты, доступные только неавторизованным пользователям
 const publicOnlyRoutes = ['/auth/login', '/auth/register']
@@ -41,6 +41,6 @@ export const config = {
 		 * 3. /fonts, /icons (static files)
 		 * 4. /favicon.ico, /sitemap.xml (static files)
 		 */
-		'/((?!api|_next|fonts|icons|favicon.svg|sitemap.xml).*)',
+		'/((?!api|_next|uploads|images|fonts|icons|favicon.svg|sitemap.xml).*)',
 	],
 }

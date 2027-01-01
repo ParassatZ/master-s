@@ -14,9 +14,7 @@ export default function NewPasswordPage() {
 	const token = searchParams.get('token')
 
 	useEffect(() => {
-		console.log('Token from URL:', token)
 		if (!token) {
-			console.log('No token found, redirecting to home')
 			router.push('/')
 		}
 	}, [token, router])
@@ -32,11 +30,9 @@ export default function NewPasswordPage() {
 			return
 		}
 
-		console.log('Sending password reset request with token:', token)
 
 		try {
-			const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/auth/new-password`
-			console.log('Sending request to:', apiUrl)
+			const apiUrl = `/api/auth/new-password`
 
 			const response = await fetch(apiUrl, {
 				method: 'POST',
@@ -49,9 +45,7 @@ export default function NewPasswordPage() {
 				}),
 			})
 
-			console.log('Response status:', response.status)
 			const data = await response.json()
-			console.log('Response data:', data)
 
 			if (!response.ok) {
 				throw new Error(data.error || 'Қате орын алды')

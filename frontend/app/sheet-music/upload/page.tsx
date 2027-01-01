@@ -14,7 +14,9 @@ export default function UploadSheetMusicPage() {
 	const [formData, setFormData] = useState({
 		title: '',
 		composer: '',
+		tempo: '',
 	})
+	const [xml, setXml] = useState<File | null>(null)
 	const [file, setFile] = useState<File | null>(null)
 	const [formErrors, setFormErrors] = useState<Record<string, string>>({})
 
@@ -31,12 +33,12 @@ export default function UploadSheetMusicPage() {
 			'application/pdf': ['.pdf'],
 		},
 		maxFiles: 1,
-		maxSize: 10 * 1024 * 1024, // 10MB
+		maxSize: 15 * 1024 * 1024,
 		onDrop: (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
 			if (rejectedFiles.length > 0) {
 				const error = rejectedFiles[0].errors[0]
 				if (error.code === 'file-too-large') {
-					setFormErrors({ file: 'Файл тым үлкен (максимум 10MB)' })
+					setFormErrors({ file: 'Файл тым үлкен (максимум 15MB)' })
 				} else if (error.code === 'file-invalid-type') {
 					setFormErrors({ file: 'Тек PDF файлдар қолдау табады' })
 				} else {
@@ -99,9 +101,9 @@ export default function UploadSheetMusicPage() {
 			formDataToSend.append('title', formData.title)
 			formDataToSend.append('composer', formData.composer)
 
-			if (file) {
-				formDataToSend.append('file', file)
-			}
+			if (formData.tempo) formDataToSend.append('tempo', formData.tempo)
+			if (file) formDataToSend.append('file', file)
+			if (xml) formDataToSend.append('musicxml', xml)
 
 			// Получаем токен из localStorage
 			const token = localStorage.getItem('jwtToken')
@@ -125,13 +127,14 @@ export default function UploadSheetMusicPage() {
 			setFormData({
 				title: '',
 				composer: '',
+				tempo: '',
 			})
 			setFile(null)
 
 			// Перенаправляем на страницу с нотами через 2 секунды
 			setTimeout(() => {
-				router.push('/sheet-music')
-			}, 2000)
+				router.push(`/sheet-music/${data.sheet.id}`)
+			}, 1200)
 		} catch (err) {
 			console.error('Ноталарды жүктеу кезінде қате:', err)
 			setError(
@@ -218,6 +221,23 @@ export default function UploadSheetMusicPage() {
 								)}
 							</div>
 
+							<div className='mb-4'>
+								<label htmlFor='tempo' className='block text-gray-700 font-medium mb-1'>Қарқыны</label>
+								<select id='tempo' value={formData.tempo} onChange={e => setFormData(p => ({ ...p, tempo: e.target.value }))} className='w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900'>
+									<option value=''>Көрсетілмеген</option>
+									<option value='Байсалды'>Байсалды (баяу)</option>
+									<option value='Орташа'>Орташа</option>
+									<option value='Жылдам'>Жылдам</option>
+									<option value='Өте жылдам'>Өте жылдам</option>
+								</select>
+							</div>
+
+							<div className='mb-4'>
+								<label htmlFor='xml' className='block text-gray-700 font-medium mb-1'>MusicXML (міндетті емес)</label>
+								<input id='xml' type='file' accept='.musicxml,.xml' onChange={e => setXml(e.target.files?.[0] || null)} className='w-full text-gray-900' />
+								<p className='mt-1 text-sm text-gray-600'>Деңгейді жүйе нотаның өзінен есептейді. MuseScore-дан алынған MusicXML болса, баға дәлірек шығады.</p>
+							</div>
+
 							<div className='mb-6'>
 								<label className='block text-gray-700 font-medium mb-1'>
 									PDF файл <span className='text-red-500'>*</span>
@@ -287,7 +307,7 @@ export default function UploadSheetMusicPage() {
 												</span>
 											</p>
 											<p className='mt-1 text-xs text-gray-400'>
-												Тек PDF, максимум 10MB
+												Тек PDF, максимум 15MB
 											</p>
 										</div>
 									)}

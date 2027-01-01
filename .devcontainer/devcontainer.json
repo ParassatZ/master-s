@@ -1,0 +1,9 @@
+{
+	"name": "Dombra Master",
+	"image": "mcr.microsoft.com/devcontainers/base:bookworm",
+	"features": { "ghcr.io/devcontainers/features/docker-in-docker:2": {} },
+	"postStartCommand": "docker compose up --build -d",
+	"forwardPorts": [3000],
+	"portsAttributes": { "3000": { "label": "Dombra Master", "onAutoForward": "openBrowser" } },
+	"waitFor": "postStartCommand"
+}

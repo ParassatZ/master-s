@@ -1,349 +1,120 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { cents, detectPitch } from '@/lib/pitch'
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+const TUNINGS = {
+	right: { label: 'Оң бұрау (кварта)', strings: [{ name: 'D', note: 'ре', freq: 146.83 }, { name: 'G', note: 'соль', freq: 196.0 }] },
+	left: { label: 'Теріс бұрау (квинта)', strings: [{ name: 'D', note: 'ре', freq: 146.83 }, { name: 'A', note: 'ля', freq: 220.0 }] },
+}
+type Key = keyof typeof TUNINGS
+const OK = 6 // центов: меньше слух начинающего не различает
 
 export default function TunerPage() {
-	const [isLoading, setIsLoading] = useState(true)
-	const [aspectRatio, setAspectRatio] = useState(0) // Соотношение сторон экрана
-	const [screenSize, setScreenSize] = useState({ width: 0, height: 0 })
-	const iframeRef = useRef<HTMLIFrameElement>(null)
-	const containerRef = useRef<HTMLDivElement>(null)
+	const [tuning, setTuning] = useState<Key>('right')
+	const [manual, setManual] = useState<number | null>(null)
+	const [on, setOn] = useState(false)
+	const [error, setError] = useState('')
+	const [read, setRead] = useState<{ string: number; off: number; freq: number } | null>(null)
+	const ctx = useRef<AudioContext | null>(null)
+	const stream = useRef<MediaStream | null>(null)
+	const raf = useRef(0)
+	const cfg = useRef({ tuning, manual })
+	cfg.current = { tuning, manual }
 
-	// Определяем размеры экрана и соотношение сторон
-	useEffect(() => {
-		const updateScreenDimensions = () => {
-			const width = window.innerWidth
-			const height = window.innerHeight
-			const ratio = width / height
-
-			setScreenSize({ width, height })
-			setAspectRatio(ratio)
-
-			console.log(
-				`Размеры экрана: ${width}x${height}, соотношение сторон: ${ratio.toFixed(
-					2
-				)}`
-			)
-		}
-
-		// Проверяем при загрузке страницы
-		updateScreenDimensions()
-
-		// Проверяем при изменении размера окна
-		window.addEventListener('resize', updateScreenDimensions)
-		window.addEventListener('orientationchange', updateScreenDimensions)
-
-		return () => {
-			window.removeEventListener('resize', updateScreenDimensions)
-			window.removeEventListener('orientationchange', updateScreenDimensions)
-		}
+	const stop = useCallback(() => {
+		cancelAnimationFrame(raf.current)
+		stream.current?.getTracks().forEach(t => t.stop())
+		ctx.current?.close().catch(() => {})
+		ctx.current = null
+		stream.current = null
+		setOn(false)
+		setRead(null)
 	}, [])
+	useEffect(() => stop, [stop])
 
-	// Получаем настройки отображения на основе размеров экрана
-	const getViewportSettings = () => {
-		const { width, height } = screenSize
-		const isMobile = width < 768
-		const isSmallPhone = width <= 375
-		const isLargePhone = width >= 428 && width < 768
-		const isTablet = width >= 768 && width < 1024
-		const isLandscape = aspectRatio > 1
-
-		// Базовые пропорциональные настройки
-		const settings = {
-			containerHeight: Math.min(height * 0.7, 700), // 70% высоты экрана, но не более 700px
-			minHeight: Math.max(350, height * 0.5), // Минимум 350px или 50% высоты экрана
-			topOffset: -50, // Базовое смещение сверху
-			sideOffset: Math.round(width * 0.05), // 5% ширины экрана на смещение по бокам
-			widthBoost: Math.round(width * 0.1), // 10% дополнительной ширины
-			scale: 1,
-		}
-
-		// Корректировки для разных типов устройств
-		if (isSmallPhone) {
-			// Для маленьких телефонов (iPhone SE и подобные)
-			settings.topOffset = Math.round(-height * 0.1) // Смещение сверху 10% высоты экрана
-			settings.scale = Math.min(1.05, 1 + (375 - width) / 1000) // Больше масштаб для маленьких экранов
-			settings.containerHeight = Math.min(height * 0.65, 450)
-		} else if (isMobile && !isLandscape) {
-			// Для телефонов в портретной ориентации
-			settings.topOffset = Math.round(-height * 0.12) // Смещение сверху 12% высоты экрана
-			settings.scale = 1.02
-			settings.widthBoost = Math.round(width * 0.15) // 15% дополнительной ширины
-		} else if (isMobile && isLandscape) {
-			// Для телефонов в альбомной ориентации
-			settings.topOffset = Math.round(-height * 0.15) // Большее смещение в альбомном режиме
-			settings.containerHeight = Math.min(height * 0.8, 500)
-		} else if (isTablet && !isLandscape) {
-			// Для планшетов в портретной ориентации
-			settings.topOffset = Math.round(-height * 0.09)
-			settings.scale = 1.08
-			settings.containerHeight = Math.min(height * 0.6, 600)
-		} else if (isTablet && isLandscape) {
-			// Для планшетов в альбомной ориентации
-			settings.topOffset = Math.round(-height * 0.12)
-			settings.scale = 1.05
-			settings.containerHeight = Math.min(height * 0.7, 550)
-		} else if (isLargePhone) {
-			// Для больших телефонов (iPhone Pro Max и подобные)
-			settings.topOffset = Math.round(-height * 0.13) // Смещение сверху 13% высоты экрана
-			settings.scale = 1.04
-			settings.containerHeight = Math.min(height * 0.65, 550)
-		} else {
-			// Для настольных компьютеров
-			settings.topOffset = -50
-			settings.sideOffset = 50
-			settings.widthBoost = 100
-			settings.scale = 1
-			settings.containerHeight = Math.min(height * 0.7, 700)
-		}
-
-		// Возвращаем итоговые настройки с форматированием для CSS
-		return {
-			height: `${Math.round(settings.containerHeight)}px`,
-			minHeight: `${Math.round(settings.minHeight)}px`,
-			width: 'calc(100% + ' + settings.widthBoost + 'px)',
-			top: `${settings.topOffset}px`,
-			left: `${Math.round(-settings.sideOffset / 2)}px`, // Половина смещения влево для центрирования
-			scale: settings.scale,
-		}
-	}
-
-	// Получаем настройки для текущего размера экрана
-	const viewportSettings = getViewportSettings()
-
-	// Отслеживаем загрузку iframe
-	const handleIframeLoad = () => {
-		setIsLoading(false)
-
-		// Применяем скрипт для скрытия верхней части сайта после загрузки iframe
-		setTimeout(() => {
-			if (iframeRef.current) {
-				try {
-					// Попытка получить доступ к содержимому iframe если это возможно
-					const iframeDoc =
-						iframeRef.current.contentDocument ||
-						iframeRef.current.contentWindow?.document
-
-					if (iframeDoc) {
-						// Если успешно получили доступ, можем скрыть элементы прямо в iframe
-						const style = iframeDoc.createElement('style')
-						style.textContent = `
-							/* Глобальное отключение прокрутки */
-							html, body { 
-								overflow: hidden !important;
-								height: 100% !important;
-								max-height: 100% !important;
-								position: fixed !important;
-								width: 100% !important;
-								padding-top: 0 !important;
-								margin: 0 !important;
-							}
-							
-							/* Скрываем все элементы управления навигацией */
-							header, nav, .header, .navbar, .top-bar, 
-							.navigation, .menu, .footer, .sidebar { 
-								display: none !important; 
-							}
-							
-							/* Скрываем приветственное сообщение */
-							.v-dialog, .v-overlay, .v-dialog__content, .v-dialog__scrim,
-							.v-overlay__content, .v-card, .v-card-title, .v-card-text,
-							.v-card-actions, .v-btn:contains("OK"), button:contains("OK") { 
-								display: none !important; 
-								opacity: 0 !important;
-								pointer-events: none !important;
-								visibility: hidden !important;
-							}
-							
-							/* Отключаем скролл во всех контейнерах */
-							div, section, article, main, aside {
-								overflow: hidden !important;
-								max-height: none !important;
-							}
-							
-							/* Отключаем полосы прокрутки */
-							::-webkit-scrollbar {
-								display: none !important;
-								width: 0 !important;
-								height: 0 !important;
-							}
-							
-							* {
-								-ms-overflow-style: none !important;
-								scrollbar-width: none !important;
-							}
-						`
-						iframeDoc.head.appendChild(style)
-
-						// Отключаем возможность прокрутки через JavaScript
-						iframeDoc.body.style.overflow = 'hidden'
-						iframeDoc.documentElement.style.overflow = 'hidden'
-						iframeDoc.body.style.position = 'fixed'
-						iframeDoc.documentElement.style.position = 'fixed'
-
-						// Дополнительный код: пытаемся автоматически закрыть приветственное диалоговое окно
-						setTimeout(() => {
-							try {
-								// Поиск и клик по кнопке OK
-								const buttons = iframeDoc.querySelectorAll('button')
-								const okButton = Array.from(buttons).find(
-									btn =>
-										btn.textContent?.includes('OK') ||
-										btn.innerHTML?.includes('OK')
-								)
-
-								if (okButton) {
-									okButton.click()
-									console.log(
-										'Автоматически закрыто диалоговое окно приветствия'
-									)
-								} else {
-									// Альтернативный метод: создаем обработку диалогов напрямую
-
-									// Найти диалоговое окно
-									const dialogs = iframeDoc.querySelectorAll(
-										'.v-dialog, .v-overlay, [role="dialog"]'
-									)
-									dialogs.forEach(dialog => {
-										if (dialog instanceof HTMLElement) {
-											dialog.style.display = 'none'
-											dialog.style.visibility = 'hidden'
-										}
-									})
-								}
-							} catch (e) {
-								console.log(
-									'Не удалось закрыть диалоговое окно автоматически',
-									e
-								)
-							}
-						}, 500)
-
-						// Отключаем инерционную прокрутку на мобильных устройствах
-						// @ts-expect-error - Используется нестандартное свойство webkit для мобильных устройств
-						iframeDoc.body.style.webkitOverflowScrolling = 'auto'
-
-						// Устанавливаем фиксированные размеры для основного контейнера контента
-						const mainContentElements = iframeDoc.querySelectorAll(
-							'main, #content, #main, .main-content'
-						)
-						mainContentElements.forEach(el => {
-							if (el instanceof HTMLElement) {
-								el.style.overflow = 'hidden'
-								el.style.maxHeight = '100%'
-								el.style.position = 'relative'
-							}
-						})
-					}
-				} catch {
-					// При ошибке доступа к iframe из-за same-origin policy
-					console.log(
-						'Невозможно напрямую манипулировать содержимым iframe из-за ограничений безопасности'
-					)
-				}
+	const start = async () => {
+		setError('')
+		try {
+			if (!navigator.mediaDevices?.getUserMedia) throw new Error('insecure')
+			stream.current = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+			const ac = new AudioContext()
+			ctx.current = ac
+			const an = ac.createAnalyser()
+			an.fftSize = 4096
+			ac.createMediaStreamSource(stream.current).connect(an)
+			const buf = new Float32Array(an.fftSize)
+			let last: number[] = []
+			let t0 = 0
+			setOn(true)
+			const loop = (t: number) => {
+				raf.current = requestAnimationFrame(loop)
+				if (t - t0 < 60) return
+				t0 = t
+				an.getFloatTimeDomainData(buf)
+				const p = detectPitch(buf, ac.sampleRate)
+				if (!p || p.clarity < 0.85) return
+				last = [...last.slice(-4), p.freq]
+				const freq = [...last].sort((a, b) => a - b)[last.length >> 1]
+				const { strings } = TUNINGS[cfg.current.tuning]
+				const i = cfg.current.manual ?? (Math.abs(cents(freq, strings[0].freq)) < Math.abs(cents(freq, strings[1].freq)) ? 0 : 1)
+				setRead({ string: i, off: cents(freq, strings[i].freq), freq })
 			}
-		}, 1000)
+			raf.current = requestAnimationFrame(loop)
+		} catch (e) {
+			stop()
+			setError((e as Error).message === 'insecure' ? 'Микрофон тек https немесе localhost арқылы ашылған бетте жұмыс істейді.' : 'Микрофонға рұқсат берілмеді. Браузер баптауынан рұқсат беріп, қайталаңыз.')
+		}
 	}
+
+	const strings = TUNINGS[tuning].strings
+	const off = read?.off ?? 0
+	const good = !!read && Math.abs(off) <= OK
+	const angle = Math.max(-60, Math.min(60, off * 1.2))
+	const hint = !on ? 'Микрофонды қосып, бір ішекті шертіңіз' : !read ? 'Ішекті шертіңіз…' : good ? 'Дәл күйде' : off < 0 ? 'Төмен: құлақты тартыңыз' : 'Жоғары: құлақты босатыңыз'
 
 	return (
-		<div className='bg-[#FBF7F4] min-h-screen py-12'>
-			<div className='container mx-auto px-4 max-w-5xl'>
-				<h1 className='text-3xl sm:text-5xl md:text-6xl lg:text-[80px] font-bold text-center text-[#2A3F54] mb-8'>
-					Домбыра тюнері
-				</h1>
-
-				<div className='bg-white rounded-[30px] shadow-md p-4 sm:p-6 md:p-8 mb-8'>
-					<div className='text-center mb-8'>
-						<p className='text-base sm:text-lg md:text-xl lg:text-[25px] text-[#2A3F54] mb-6'>
-							Домбыраңызды дұрыс күйге келтіру үшін микрофонды қосыңыз және
-							келесі қадамдарды орындаңыз.
-						</p>
-					</div>
-
-					{/* Лоадер пока iframe загружается */}
-					{isLoading && (
-						<div className='flex justify-center items-center py-20'>
-							<div className='animate-spin rounded-full h-16 w-16 border-t-4 border-[#E4B87C] border-solid'></div>
-							<span className='ml-4 text-lg text-[#2A3F54]'>Жүктеу...</span>
-						</div>
-					)}
-
-					{/* iframe с внешним тюнером, обрезаем верхнюю часть */}
-					<div
-						className={`relative ${
-							isLoading ? 'h-0 overflow-hidden' : 'h-auto'
-						}`}
-					>
-						<div
-							ref={containerRef}
-							className='iframe-container overflow-hidden rounded-[20px] relative'
-							style={{
-								height: viewportSettings.height,
-								minHeight: viewportSettings.minHeight,
-								overflow: 'hidden',
-								width: '100%',
-							}}
-						>
-							<iframe
-								ref={iframeRef}
-								src='https://qiuxiang.github.io/tuner/app/'
-								className='w-full absolute border-0'
-								style={{
-									height: '100vh',
-									width: viewportSettings.width,
-									left: viewportSettings.left,
-									top: viewportSettings.top,
-									pointerEvents: 'auto',
-									overflow: 'hidden',
-									transform: `scale(${viewportSettings.scale})`,
-									transformOrigin: 'center center',
-								}}
-								scrolling='no'
-								onLoad={handleIframeLoad}
-								title='Онлайн тюнер для домбры'
-								allow='microphone'
-							></iframe>
-						</div>
-					</div>
-
-					<div className='mt-8 p-4 bg-[#f7f2ed] rounded-lg overflow-y-auto text-sm'>
-						<p className='font-semibold mb-1 text-[#2A3F54]'>Ескерту:</p>
-						<p className='text-[#2A3F54]'>
-							Тюнер жұмыс істеу үшін микрофонға рұқсат беруіңіз керек. Браузер
-							сұрағанда &ldquo;Рұқсат ету&rdquo; түймесін басыңыз.
-						</p>
-					</div>
+		<div className='min-h-screen bg-[#FBF7F4] px-4 py-10 text-[#2A3F54]'>
+			<div className='mx-auto max-w-2xl text-center'>
+				<h1 className='text-4xl font-bold sm:text-5xl'>Тюнер</h1>
+				<div className='mt-6 inline-flex rounded-full bg-white p-1 shadow-sm' role='radiogroup' aria-label='Бұрау түрі'>
+					{(Object.keys(TUNINGS) as Key[]).map(k => (
+						<button key={k} role='radio' aria-checked={tuning === k} onClick={() => { setTuning(k); setManual(null); setRead(null) }} className={`rounded-full px-4 py-2 text-sm font-semibold ${tuning === k ? 'bg-[#2A3F54] text-white' : ''}`}>
+							{TUNINGS[k].label}
+						</button>
+					))}
 				</div>
 
-				<div className='bg-white rounded-[30px] shadow-md p-8'>
-					<h2 className='text-3xl font-bold text-[#2A3F54] mb-4'>
-						Домбыраны күйлеу туралы нұсқаулар
-					</h2>
+				<svg viewBox='0 0 300 175' className='mx-auto mt-6 w-full max-w-md' role='img' aria-label={hint}>
+					<path d='M 30 150 A 120 120 0 0 1 270 150' fill='none' stroke='#2A3F54' strokeOpacity='.15' strokeWidth='14' strokeLinecap='round' />
+					<path d='M 135.4 31 A 120 120 0 0 1 164.6 31' fill='none' stroke={good ? '#2F8F5B' : '#E4B87C'} strokeWidth='14' />
+					{[-50, -25, 0, 25, 50].map(c => (
+						<line key={c} x1='150' y1='46' x2='150' y2='56' stroke='#2A3F54' strokeWidth='2' transform={`rotate(${c * 1.2} 150 150)`} />
+					))}
+					<g style={{ transform: `rotate(${on && read ? angle : 0}deg)`, transformOrigin: '150px 150px', transition: 'transform .15s' }}>
+						<line x1='150' y1='150' x2='150' y2='52' stroke={good ? '#2F8F5B' : '#2A3F54'} strokeWidth='5' strokeLinecap='round' />
+					</g>
+					<circle cx='150' cy='150' r='10' fill='#2A3F54' />
+				</svg>
 
-					<div className='space-y-4 text-lg text-[#2A3F54]'>
-						<p>
-							<strong>1. Дұрыс ноталар:</strong> Домбыраның екі ішегін G3 және
-							D3 нотасына күйлеу қажет (Яғни, 196.00 Гц және 146.83 Гц).
-						</p>
-						<p>
-							<strong>2. Бірінші ішек (D3):</strong> Домбыраның жоғарғы ішегі
-							сол малой октавасы (D3) нотасына күйленеді.
-						</p>
-						<p>
-							<strong>3. Екінші ішек (G3):</strong> Домбыраның төменгі ішегі ре
-							малой октавасы (G3) нотасына күйленеді.
-						</p>
-						<p>
-							<strong>4. Күйлеу:</strong> Егер ішек тым төмен дыбысталса, кілтті
-							сәл бұрап ішекті тартыңыз. Егер тым жоғары дыбысталса, ішекті
-							босатыңыз.
-						</p>
-						<p>
-							<strong>5. Кезекпен күйлеу:</strong> Домбыраның ішектерін
-							бір-бірлеп, әр ішекті жеке күйлеңіз.
-						</p>
-					</div>
+				<p className={`text-2xl font-bold ${good ? 'text-[#2F8F5B]' : ''}`} aria-live='polite'>{hint}</p>
+				<p className='mt-1 h-6 tabular-nums'>{read ? `${read.freq.toFixed(1)} Гц, ${off > 0 ? '+' : ''}${off.toFixed(0)} цент` : ''}</p>
+
+				<div className='mt-6 flex items-center justify-center gap-4'>
+					{strings.map((s, i) => (
+						<button key={s.name} onClick={() => setManual(manual === i ? null : i)} aria-pressed={manual === i} className={`h-20 w-20 rounded-full text-2xl font-bold ${read?.string === i || manual === i ? 'bg-[#E4B87C]' : 'bg-white shadow-sm'}`}>
+							{s.name}
+							<span className='block text-xs font-medium'>{s.note}</span>
+						</button>
+					))}
 				</div>
+				<p className='mt-3 text-sm'>{manual === null ? 'Ішек өзі анықталады. Бекіту үшін ішекті басыңыз.' : 'Ішек бекітілді. Автоматты режимге қайту үшін қайта басыңыз.'}</p>
+
+				<button onClick={on ? stop : start} className='mt-8 rounded-[30px] bg-[#2A3F54] px-8 py-3 text-lg font-semibold text-white'>
+					{on ? 'Микрофонды өшіру' : 'Микрофонды қосу'}
+				</button>
+				{error && <p role='alert' className='mt-4 font-medium text-[#B4473A]'>{error}</p>}
+				<p className='mt-6 text-sm text-[#2A3F54]/75'>Дыбыс тек сіздің құрылғыңызда өңделеді, ешқайда жіберілмейді.</p>
 			</div>
 		</div>
 	)

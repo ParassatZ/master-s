@@ -14,16 +14,14 @@ const path = require('path')
 // Импортируем сервис для отправки email
 const emailService = require('../services/emailService')
 
-require('dotenv').config()
-
+const { jwtSecret, dirs } = require('../config')
+const rateLimit = require('../lib/rateLimit')
 const router = express.Router()
 
-// Создаем директорию для аватаров, если она не существует
-const avatarsDir = '/data/avatars'
-if (!fs.existsSync(avatarsDir)) {
-	fs.mkdirSync(avatarsDir, { recursive: true })
-	console.log('Создана директория для аватаров:', avatarsDir)
-}
+const avatarsDir = dirs.avatars
+// защита от перебора паролей
+const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, key: req => `${req.ip}:${req.body?.email}`, message: 'Тым көп әрекет. 15 минуттан кейін қайталаңыз' })
+const resetLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, key: req => req.ip, message: 'Тым көп сұраныс' })
 
 router.post('/register', registerValidation, async (req, res) => {
 	const errors = validationResult(req)
@@ -66,57 +64,39 @@ router.post('/register', registerValidation, async (req, res) => {
 })
 
 // ✅ Вход в систему
-router.post('/login', loginValidation, async (req, res) => {
+router.post('/login', loginLimit, loginValidation, async (req, res) => {
 	const errors = validationResult(req)
 	if (!errors.isEmpty()) {
-		console.log('Login validation errors:', errors.array())
 		return res.status(400).json({ errors: errors.array() })
 	}
 
 	try {
 		const { email, password } = req.body
-		console.log(
-			`[Backend Auth] Login attempt for email: ${email}, password provided: ${!!password}`
-		)
 
 		// Проверка существования пользователя
 		const user = await pool.query('SELECT * FROM users WHERE email = $1', [
 			email,
 		])
 
-		console.log(
-			`[Backend Auth] User lookup result: found=${user.rows.length > 0}`
-		)
 
 		if (user.rows.length === 0) {
-			console.log(`[Backend Auth] User not found: ${email}`)
 			return res.status(401).json({ error: 'Неверный email или пароль' })
 		}
 
 		// Проверка пароля
-		console.log(
-			`[Backend Auth] Checking password for user: ${user.rows[0].username}`
-		)
 		const isMatch = await bcrypt.compare(password, user.rows[0].password)
-		console.log(
-			`[Backend Auth] Password check result: ${isMatch ? 'match' : 'no match'}`
-		)
 
 		if (!isMatch) {
-			console.log(`[Backend Auth] Invalid password for user: ${email}`)
 			return res.status(401).json({ error: 'Неверный email или пароль' })
 		}
 
 		// Создание токена
 		const token = jwt.sign(
 			{ id: user.rows[0].id, username: user.rows[0].username },
-			process.env.JWT_SECRET,
+			jwtSecret,
 			{ expiresIn: '1d' }
 		)
 
-		console.log(
-			`[Backend Auth] Login successful for user: ${user.rows[0].username} (ID: ${user.rows[0].id})`
-		)
 
 		res.json({
 			message: 'Вход успешен!',
@@ -125,6 +105,8 @@ router.post('/login', loginValidation, async (req, res) => {
 				id: user.rows[0].id,
 				username: user.rows[0].username,
 				email: user.rows[0].email,
+				role: user.rows[0].role,
+				avatar: user.rows[0].avatar_url,
 			},
 		})
 	} catch (error) {
@@ -136,7 +118,6 @@ router.post('/login', loginValidation, async (req, res) => {
 // ✅ Получение профиля пользователя
 router.get('/profile', authenticateToken, async (req, res) => {
 	try {
-		console.log(`🔍 Запрос профиля пользователя с ID: ${req.user.id}`)
 
 		// Проверяем, что ID пользователя валидный
 		if (!req.user.id) {
@@ -146,7 +127,7 @@ router.get('/profile', authenticateToken, async (req, res) => {
 
 		// Запрашиваем данные пользователя
 		const user = await pool.query(
-			'SELECT id, username, email, avatar_url AS avatar, created_at FROM users WHERE id = $1',
+			'SELECT id, username, email, role, skill, avatar_url AS avatar, created_at FROM users WHERE id = $1',
 			[req.user.id]
 		)
 
@@ -159,12 +140,6 @@ router.get('/profile', authenticateToken, async (req, res) => {
 		}
 
 		// Логируем данные перед отправкой
-		console.log(`✅ Данные пользователя получены:`, {
-			id: user.rows[0].id,
-			username: user.rows[0].username,
-			avatar: user.rows[0].avatar ? 'Есть аватар' : 'Нет аватара',
-			created_at: user.rows[0].created_at,
-		})
 
 		// Отправляем ответ
 		const userData = user.rows[0]
@@ -204,12 +179,11 @@ router.put('/profile', authenticateToken, async (req, res) => {
 
 		// Обработка аватара, если он был передан
 		if (avatar) {
-			console.log('Получен аватар для обновления профиля')
 
 			// Проверка, является ли аватар base64 строкой
 			if (avatar.startsWith('data:image')) {
 				// Извлекаем формат файла из base64 строки
-				const matches = avatar.match(/^data:image\/([a-zA-Z]+);base64,/)
+				const matches = avatar.match(/^data:image\/(png|jpe?g|webp|gif);base64,/)
 				if (!matches || matches.length !== 2) {
 					return res.status(400).json({ error: 'Неверный формат изображения' })
 				}
@@ -223,7 +197,6 @@ router.put('/profile', authenticateToken, async (req, res) => {
 
 				// Сохраняем файл
 				fs.writeFileSync(filePath, base64Data, 'base64')
-				console.log(`Аватар сохранен в: ${filePath}`)
 
 				// URL для доступа к аватару
 				const avatarUrl = `/uploads/avatars/${filename}`
@@ -234,7 +207,6 @@ router.put('/profile', authenticateToken, async (req, res) => {
 				paramCount++
 			} else if (avatar.startsWith('/uploads/avatars/')) {
 				// Если это путь к существующему аватару, оставляем его без изменений
-				console.log('Использование существующего аватара:', avatar)
 				updateQuery += `, avatar_url = $${paramCount}`
 				queryParams.push(avatar)
 				paramCount++
@@ -271,7 +243,6 @@ router.put('/profile', authenticateToken, async (req, res) => {
 		queryParams.push(req.user.id)
 
 		const updatedUser = await pool.query(updateQuery, queryParams)
-		console.log('Профиль успешно обновлен:', updatedUser.rows[0])
 
 		res.json({
 			message: 'Профиль успешно обновлен',
@@ -299,14 +270,12 @@ router.delete('/profile/avatar', authenticateToken, async (req, res) => {
 			// Если аватар это файл на сервере (начинается с /uploads/avatars/)
 			if (avatarPath.startsWith('/uploads/avatars/')) {
 				// Новый способ: ищем файл только в /data/avatars
-				const fullPath = path.join('/data/avatars', path.basename(avatarPath))
+				const fullPath = path.join(avatarsDir, path.basename(avatarPath))
 
 				// Проверяем существование файла и удаляем его
 				if (fs.existsSync(fullPath)) {
 					fs.unlinkSync(fullPath)
-					console.log(`Аватар удален: ${fullPath}`)
 				} else {
-					console.log(`Файл аватара не найден: ${fullPath}`)
 				}
 			}
 
@@ -330,7 +299,7 @@ router.delete('/profile/avatar', authenticateToken, async (req, res) => {
 })
 
 // Password reset request
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', resetLimit, async (req, res) => {
 	try {
 		const { email, language } = req.body
 
@@ -341,19 +310,13 @@ router.post('/reset-password', async (req, res) => {
 		)
 
 		if (userResult.rows.length === 0) {
-			return res.status(404).json({ error: 'Пайдаланушы табылмады' })
+			return res.json({ message: 'Егер мұндай пошта тіркелген болса, нұсқаулық жіберілді' })
 		}
 
 		// Generate reset token
 		const resetToken = crypto.randomBytes(32).toString('hex')
 
-		// Устанавливаем срок действия на завтра вместо 1 часа (для типа DATE)
-		const tomorrow = new Date()
-		tomorrow.setDate(tomorrow.getDate() + 1)
-		const resetTokenExpiry = tomorrow
-
-		console.log('Generated reset token:', resetToken)
-		console.log('Token expiry date set to:', resetTokenExpiry)
+		const resetTokenExpiry = new Date(Date.now() + 60 * 60 * 1000)
 
 		// Save reset token in database
 		await pool.query(
@@ -374,7 +337,7 @@ router.post('/reset-password', async (req, res) => {
 					'Құпия сөзді қалпына келтіру нұсқаулары электрондық поштаға жіберілді',
 			})
 		} else {
-			throw new Error('Не удалось отправить email')
+			res.status(503).json({ error: 'Хат жіберу қызметі бапталмаған. Әкімшіге хабарласыңыз' })
 		}
 	} catch (error) {
 		console.error('Password reset error:', error)
@@ -385,28 +348,19 @@ router.post('/reset-password', async (req, res) => {
 // Reset password with token
 router.post('/new-password', async (req, res) => {
 	try {
-		console.log('Received new-password request with body:', req.body)
 		const { token, newPassword } = req.body
 
 		if (!token || !newPassword) {
-			console.log(
-				'Missing required fields - token:',
-				!!token,
-				'newPassword:',
-				!!newPassword
-			)
 			return res.status(400).json({
 				error: 'Не указан токен или новый пароль',
 			})
 		}
 
 		// Найти пользователя только по токену, без проверки времени
-		console.log('Looking for user with token:', token)
 		const userResult = await pool.query(
 			'SELECT * FROM users WHERE reset_token = $1',
 			[token]
 		)
-		console.log('User lookup result rows:', userResult.rows.length)
 
 		if (userResult.rows.length === 0) {
 			return res.status(400).json({
@@ -414,31 +368,21 @@ router.post('/new-password', async (req, res) => {
 			})
 		}
 
-		// Проверка срока действия токена на уровне JavaScript
-		const today = new Date()
-		today.setHours(0, 0, 0, 0) // Обнуляем время для корректного сравнения с DATE
-		const tokenExpiryDate = new Date(userResult.rows[0].reset_token_expiry)
-
-		console.log('Token expiry date:', tokenExpiryDate)
-		console.log('Today date:', today)
-
-		if (tokenExpiryDate < today) {
-			console.log('Token expired')
+		if (new Date(userResult.rows[0].reset_token_expiry) < new Date()) {
 			return res.status(400).json({
 				error: 'Жарамсыз немесе мерзімі өткен қалпына келтіру сілтемесі',
 			})
 		}
+		if (String(newPassword).length < 6) return res.status(400).json({ error: 'Құпия сөз кемінде 6 таңба' })
 
 		// Hash new password
 		const hashedPassword = await bcrypt.hash(newPassword, 10)
-		console.log('Password hashed successfully')
 
 		// Update password and clear reset token
 		await pool.query(
 			'UPDATE users SET password = $1, reset_token = NULL, reset_token_expiry = NULL WHERE reset_token = $2',
 			[hashedPassword, token]
 		)
-		console.log('Password updated successfully')
 
 		res.json({ message: 'Құпия сөз сәтті өзгертілді' })
 	} catch (error) {
@@ -460,11 +404,12 @@ router.post('/refresh-token', async (req, res) => {
 		let decoded
 		try {
 			// Пытаемся верифицировать токен
-			decoded = jwt.verify(token, process.env.JWT_SECRET)
+			decoded = jwt.verify(token, jwtSecret)
 		} catch (err) {
 			// Если токен истек, все равно пытаемся его декодировать для получения информации о пользователе
 			if (err.name === 'TokenExpiredError') {
 				decoded = jwt.decode(token)
+				if (Date.now() / 1000 - decoded.exp > 7 * 24 * 3600) return res.status(403).json({ error: 'Қайта кіріңіз' })
 			} else {
 				return res.status(403).json({ error: 'Неверный токен' })
 			}
@@ -489,7 +434,7 @@ router.post('/refresh-token', async (req, res) => {
 		// Создаем новый токен
 		const newToken = jwt.sign(
 			{ id: user.id, username: user.username },
-			process.env.JWT_SECRET,
+			jwtSecret,
 			{ expiresIn: '1d' } // Увеличиваем срок действия до 1 дня
 		)
 
@@ -505,42 +450,6 @@ router.post('/refresh-token', async (req, res) => {
 	} catch (error) {
 		console.error('Ошибка обновления токена:', error)
 		res.status(500).json({ error: 'Ошибка сервера при обновлении токена' })
-	}
-})
-
-// Временный эндпоинт для выполнения миграции (удалить после использования)
-router.get('/run-migration', async (req, res) => {
-	try {
-		// Проверяем, существует ли колонка reset_token
-		const checkColumnQuery = `
-			SELECT column_name 
-			FROM information_schema.columns 
-			WHERE table_name = 'users' AND column_name = 'reset_token';
-		`
-		const columnExists = await pool.query(checkColumnQuery)
-
-		// Если колонка не существует, выполняем миграцию
-		if (columnExists.rows.length === 0) {
-			const migrationQuery = `
-				ALTER TABLE users
-				ADD COLUMN reset_token VARCHAR(255),
-				ADD COLUMN reset_token_expiry TIMESTAMP;
-			`
-			await pool.query(migrationQuery)
-			console.log(
-				'Миграция успешно выполнена: добавлены поля reset_token и reset_token_expiry'
-			)
-			return res.json({ message: 'Миграция успешно выполнена' })
-		}
-
-		return res.json({
-			message: 'Миграция не требуется, колонки уже существуют',
-		})
-	} catch (error) {
-		console.error('Ошибка при выполнении миграции:', error)
-		res
-			.status(500)
-			.json({ error: 'Ошибка при выполнении миграции', details: error.message })
 	}
 })
 

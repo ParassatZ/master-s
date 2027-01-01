@@ -10,6 +10,7 @@ export interface User {
 	email: string
 	avatar?: string | null
 	role: 'user' | 'admin'
+	skill?: number
 }
 
 interface AuthState {
@@ -62,12 +63,6 @@ export const useAuthStore = create<AuthState>()(
 				localStorage.setItem('jwtToken', token)
 
 				// Устанавливаем токен в заголовки axios
-				if (typeof window !== 'undefined') {
-					console.log(
-						'🔑 Устанавливаем токен авторизации:',
-						token.substring(0, 15) + '...'
-					)
-				}
 
 				// Устанавливаем автоматическое обновление токена
 				setupTokenRefresh(token)
@@ -76,11 +71,6 @@ export const useAuthStore = create<AuthState>()(
 			// Метод для регистрации
 			register: async (username: string, email: string, password: string) => {
 				try {
-					console.log('Регистрация пользователя с данными:', {
-						email,
-						username,
-						passwordLength: password.length,
-					})
 
 					// Используем относительный URL вместо абсолютного
 					const regResponse = await fetch('/api/auth/register', {
@@ -110,7 +100,6 @@ export const useAuthStore = create<AuthState>()(
 									errorData.error.includes('уже заняты'))
 							) {
 								// Это ожидаемая ошибка валидации, не логируем её как критическую
-								console.log('Ошибка валидации:', errorData.error)
 								errorMessage = errorData.error
 								// Для предсказуемых ошибок валидации возвращаем объект с флагом успеха
 								return { success: false, error: errorMessage }
@@ -143,13 +132,11 @@ export const useAuthStore = create<AuthState>()(
 					let regData
 					try {
 						regData = await regResponse.json()
-						console.log('Registration response:', regResponse.status, regData)
 					} catch (parseError) {
 						console.error('Error parsing registration response:', parseError)
 						throw new Error('Некорректный ответ от сервера при регистрации')
 					}
 
-					console.log('Registration successful, now logging in...')
 
 					// После успешной регистрации автоматически выполняем вход
 					// с теми же учетными данными
@@ -179,7 +166,6 @@ export const useAuthStore = create<AuthState>()(
 					let loginData
 					try {
 						loginData = await loginResponse.json()
-						console.log('Auto-login response:', loginResponse.status, loginData)
 					} catch (parseError) {
 						console.error('Error parsing auto-login response:', parseError)
 						throw new Error(
@@ -231,13 +217,9 @@ export const useAuthStore = create<AuthState>()(
 						localStorage.getItem('jwtToken') ||
 						Cookies.get('token')
 					if (!currentToken) {
-						console.log('No token to refresh')
 						return false
 					}
 
-					console.log('Attempting to refresh token with payload', {
-						token: currentToken.substring(0, 15) + '...',
-					})
 
 					// Теперь api автоматически добавит Authorization заголовок
 					const response = await api.post('/auth/refresh-token', {
@@ -247,10 +229,6 @@ export const useAuthStore = create<AuthState>()(
 					if (response.data && response.data.token) {
 						const { token, user } = response.data
 
-						console.log(
-							'Token refreshed successfully, new expiry:',
-							new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-						)
 
 						// Обновляем токен в хранилище состояния
 						set({ token, user })
@@ -286,9 +264,6 @@ export const useAuthStore = create<AuthState>()(
 							(apiError.response.status === 401 ||
 								apiError.response.status === 403)
 						) {
-							console.log(
-								'Token refresh failed due to authorization error, logging out'
-							)
 							get().logout()
 						}
 					}
@@ -320,10 +295,6 @@ export const useAuthStore = create<AuthState>()(
 						throw new Error('No authentication token found')
 					}
 
-					console.log(
-						'⏳ Fetching profile with token:',
-						token.substring(0, 15) + '...'
-					)
 
 					// Используем api.get с добавлением токена вручную для отладки
 					const response = await api.get('/auth/profile', {
@@ -332,7 +303,6 @@ export const useAuthStore = create<AuthState>()(
 						},
 					})
 
-					console.log('✅ Profile fetched successfully:', response.data)
 					set({ user: response.data })
 					return response.data
 				} catch (error: unknown) {
@@ -370,7 +340,6 @@ export const useAuthStore = create<AuthState>()(
 						throw new Error('No authentication token found')
 					}
 
-					console.log('⏳ Updating profile with data:', data)
 
 					// Используем api вместо fetch с явным указанием токена
 					const response = await api.put('/auth/profile', data, {
@@ -379,7 +348,6 @@ export const useAuthStore = create<AuthState>()(
 						},
 					})
 
-					console.log('✅ Profile updated successfully:', response.data)
 					set({ user: response.data.user })
 					return response.data
 				} catch (error: unknown) {
@@ -417,12 +385,8 @@ export const useAuthStore = create<AuthState>()(
 						throw new Error('No authentication token found')
 					}
 
-					console.log('⏳ Deleting avatar - Token available:', !!token)
 
 					// Отладочное логирование для проверки URL и заголовков
-					console.log(
-						'🔍 Attempting to delete avatar with URL: /auth/profile/avatar'
-					)
 
 					// Используем api вместо fetch с явным указанием токена
 					// Убираем префикс /api, так как он уже добавляется в api.baseURL
@@ -432,7 +396,6 @@ export const useAuthStore = create<AuthState>()(
 						},
 					})
 
-					console.log('✅ Avatar deleted successfully:', response.data)
 
 					// Обновляем пользователя без аватара
 					const currentUser = get().user
@@ -491,7 +454,6 @@ export const setupTokenRefresh = (token: string) => {
 	}
 
 	if (!token) {
-		console.log('No token provided for refresh setup')
 		return
 	}
 
@@ -519,18 +481,13 @@ export const setupTokenRefresh = (token: string) => {
 
 		if (refreshTime <= 0) {
 			// Если токен уже истек или истекает менее чем через 10 минут, обновляем его немедленно
-			console.log('Token expired or expiring soon, refreshing immediately')
 			useAuthStore.getState().refreshToken()
 			return
 		}
 
-		console.log(
-			`Setting up token refresh in ${Math.round(refreshTime / 60000)} minutes`
-		)
 
 		// Устанавливаем таймер для обновления токена
 		refreshTokenTimeout = setTimeout(() => {
-			console.log('Executing scheduled token refresh')
 			useAuthStore.getState().refreshToken()
 		}, refreshTime)
 	} catch (error: unknown) {
@@ -566,9 +523,6 @@ export const validateToken = () => {
 	const currentToken = token || tokenFromStorage
 
 	if (!currentToken || isTokenExpired(currentToken)) {
-		console.log(
-			'🔒 Токен отсутствует или истек, выполняется автоматический выход'
-		)
 		logout()
 
 		if (typeof window !== 'undefined') {
@@ -594,9 +548,6 @@ export const initializeAuthStore = () => {
 	if (token && typeof window !== 'undefined') {
 		// Проверяем действительность токена
 		if (isTokenExpired(token)) {
-			console.log(
-				'🔒 Сохраненный токен истек, выполняется автоматический выход'
-			)
 			useAuthStore.getState().logout()
 			return
 		}

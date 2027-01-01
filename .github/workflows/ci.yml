@@ -1,0 +1,39 @@
+name: Проверка
+on: [push, pull_request]
+permissions: { contents: read }
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: test }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+        working-directory: backend
+      - run: npm test
+        working-directory: backend
+        env: { TEST_DATABASE_URL: 'postgres://postgres:test@localhost:5432/postgres' }
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund && npx tsc --noEmit
+        working-directory: frontend
+      - run: docker compose up --build -d --wait --wait-timeout 300
+      - run: npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49 && npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: node site.mjs
+        working-directory: e2e
+      - if: always()
+        run: docker compose logs --no-color | tail -150
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: screens, path: e2e/screens }

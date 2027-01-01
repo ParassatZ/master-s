@@ -24,7 +24,6 @@ const LoginModal = ({ onClose }: { onClose: () => void }) => {
 		setError('')
 
 		try {
-			console.log('Attempting login with:', { email, password: '***' })
 
 			// Используем относительный URL вместо абсолютного
 			const response = await fetch('/api/auth/login', {
@@ -43,12 +42,6 @@ const LoginModal = ({ onClose }: { onClose: () => void }) => {
 				console.error('Error response:', errorText)
 
 				// Логируем больше информации для отладки
-				console.log('Login attempt details:', {
-					email,
-					passwordProvided: !!password,
-					passwordLength: password?.length,
-					responseStatus: response.status,
-				})
 
 				try {
 					// Пытаемся разобрать JSON, если возможно
@@ -84,7 +77,6 @@ const LoginModal = ({ onClose }: { onClose: () => void }) => {
 			let data
 			try {
 				data = await response.json()
-				console.log('Login response:', response.status, data)
 			} catch (e) {
 				console.error('Error parsing login response:', e)
 				throw new Error('Некорректный ответ от сервера при входе')
@@ -112,11 +104,9 @@ const LoginModal = ({ onClose }: { onClose: () => void }) => {
 			onClose()
 
 			// Добавляем дополнительный вывод для отладки
-			console.log('Login successful, redirecting to home page')
 
 			// Явно проверяем текущий путь и избегаем нежелательных редиректов
 			const currentPath = window.location.pathname
-			console.log('Current path before redirect:', currentPath)
 
 			// Принудительно направляем на главную страницу, игнорируя любые другие редиректы
 			setTimeout(() => {

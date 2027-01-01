@@ -34,6 +34,7 @@ const Navbar = () => {
 		{ title: 'Ноталар', path: '/sheet-music' },
 		{ title: 'Тюнер', path: '/tuner' },
 		{ title: 'Оқыту', path: '/videos' },
+		{ title: 'Жол картасы', path: '/learn' },
 	]
 
 	const isActive = (path: string) => {
@@ -267,7 +268,7 @@ const Navbar = () => {
 									}`}
 									onClick={() => setIsMenuOpen(false)}
 								>
-									Жеке кабиет
+									Жеке кабинет
 								</Link>
 								<button
 									onClick={handleLogout}

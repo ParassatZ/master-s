@@ -2,7 +2,7 @@
 
 import { useAuthStore } from '@/store/authStore'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 export interface CommentType {
 	id: number
@@ -28,17 +28,7 @@ interface CommentProps {
 }
 
 // Функция для получения полного URL аватара (прямая версия без оптимизаций)
-const getAvatarUrl = (avatarPath: string | null): string => {
-	if (!avatarPath) return '/images/default-avatar.png'
-
-	// Если путь начинается с http или https, это уже полный URL
-	if (avatarPath.startsWith('http')) {
-		return avatarPath
-	}
-
-	// Прямая ссылка на бэкенд
-	return `${process.env.NEXT_PUBLIC_API_URL}${avatarPath}`
-}
+const getAvatarUrl = (path: string | null): string => path || ''
 
 const Comment = ({
 	comment,
@@ -54,26 +44,6 @@ const Comment = ({
 	const [replyContent, setReplyContent] = useState('')
 	const [editContent, setEditContent] = useState(comment.content)
 	const [showAllReplies, setShowAllReplies] = useState(false)
-
-	// Отладка: выводим информацию об аватаре и уровне вложенности
-	useEffect(() => {
-		console.log(`Комментарий #${comment.id} от ${comment.user.username}:`)
-		console.log(` - Уровень вложенности: ${level}`)
-		console.log(
-			` - Родительский комментарий: ${comment.parentId || 'нет (корневой)'}`
-		)
-		console.log(' - Исходный путь аватара:', comment.user.avatar)
-		console.log(
-			' - Полный URL аватара:',
-			comment.user.avatar ? getAvatarUrl(comment.user.avatar) : null
-		)
-	}, [
-		comment.id,
-		comment.user.avatar,
-		comment.user.username,
-		level,
-		comment.parentId,
-	])
 
 	// Форматирование даты
 	const formatDate = (dateString: string) => {
@@ -122,9 +92,6 @@ const Comment = ({
 		e.preventDefault()
 		if (!replyContent.trim()) return
 
-		console.log(
-			`Отправка ответа: уровень ${level}, id комментария ${comment.id}`
-		)
 		onReply(comment.id, replyContent)
 		setReplyContent('')
 		setIsReplying(false)

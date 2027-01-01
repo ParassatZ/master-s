@@ -10,7 +10,6 @@ export default function ClientInitializer() {
 		if (typeof window !== 'undefined') {
 			try {
 				initializeAuthStore()
-				console.log('Auth store initialized successfully')
 			} catch (error) {
 				console.error('Error initializing auth store:', error)
 			}

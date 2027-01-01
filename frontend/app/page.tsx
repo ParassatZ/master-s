@@ -24,7 +24,7 @@ export default function HomePage() {
 				setLoading(true)
 
 				// Получаем последние ноты с бэкенда
-				const response = await fetch('/api/sheet-music?limit=3', {
+				const response = await fetch('/api/sheet-music?limit=3&sort=new', {
 					method: 'GET',
 					headers: {
 						'Content-Type': 'application/json',
@@ -85,8 +85,8 @@ export default function HomePage() {
 						/>
 
 						<FeatureCard
-							title='Прогресс жүйесі'
-							description='Үйрену деңгейіңізді қадағалау және жетістіктер'
+							title='Жол картасы'
+							description='Деңгейіңізге сай күй таңдау, ұпай және жетістіктер'
 							iconSrc='/images/icons/home-page-icons/section-2/progress-icon.svg'
 						/>
 

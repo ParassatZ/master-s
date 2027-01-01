@@ -19,9 +19,6 @@ export default function ResetPasswordPage() {
 			localStorage.getItem('jwtToken') || document.cookie.includes('token=')
 
 		if (user || hasToken) {
-			console.log(
-				'Пользователь уже авторизован, перенаправление на главную страницу'
-			)
 			router.push('/')
 		}
 	}, [user, router])
@@ -33,7 +30,7 @@ export default function ResetPasswordPage() {
 
 		try {
 			const response = await fetch(
-				`${process.env.NEXT_PUBLIC_API_URL}/api/auth/reset-password`,
+				`/api/auth/reset-password`,
 				{
 					method: 'POST',
 					headers: {

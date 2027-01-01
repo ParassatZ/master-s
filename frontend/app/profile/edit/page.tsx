@@ -16,7 +16,7 @@ interface UserProfileData {
 
 // Функция для получения полного URL аватара
 const getAvatarUrl = (avatarPath: string | null): string => {
-	if (!avatarPath) return '/images/default-avatar.png'
+	if (!avatarPath) return ''
 
 	// Если путь начинается с http или https, или data: (Base64), это уже полный URL
 	if (avatarPath.startsWith('http') || avatarPath.startsWith('data:')) {
@@ -24,7 +24,7 @@ const getAvatarUrl = (avatarPath: string | null): string => {
 	}
 
 	// Иначе это относительный путь, добавляем базовый URL API
-	return `${process.env.NEXT_PUBLIC_API_URL}${avatarPath}`
+	return `${avatarPath}`
 }
 
 export default function EditProfilePage() {
@@ -72,7 +72,6 @@ export default function EditProfilePage() {
 	// Обновление данных формы при изменении user
 	useEffect(() => {
 		if (user && !profileData.username && isInitialized) {
-			console.log('Инициализация данных формы из профиля пользователя:', user)
 			// Прямое обновление состояния для гарантированного обновления
 			setProfileData({
 				username: user.username || '',
@@ -85,7 +84,6 @@ export default function EditProfilePage() {
 
 			if (user.avatar) {
 				setPreviewUrl(user.avatar)
-				console.log('Установлен аватар пользователя:', user.avatar)
 			}
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -93,11 +91,6 @@ export default function EditProfilePage() {
 
 	// Вывод текущего состояния для отладки
 	useEffect(() => {
-		console.log('Текущее состояние profileData:', {
-			username: profileData.username,
-			email: profileData.email,
-			avatar: profileData.avatar ? 'имеется' : 'отсутствует',
-		})
 	}, [profileData])
 
 	// Обработчик изменения полей формы
@@ -148,10 +141,6 @@ export default function EditProfilePage() {
 					...prev,
 					avatar: result,
 				}))
-				console.log(
-					'Превью изображения установлено:',
-					result.substring(0, 50) + '...'
-				)
 			}
 			reader.readAsDataURL(file)
 
@@ -264,15 +253,9 @@ export default function EditProfilePage() {
 
 			// Проверка наличия аватара
 			const avatarToSend = previewUrl || profileData.avatar
-			console.log(
-				'Аватар для отправки:',
-				avatarToSend ? 'присутствует' : 'отсутствует'
-			)
 
 			if (previewUrl) {
-				console.log('Используется новый загруженный аватар')
 			} else if (profileData.avatar) {
-				console.log('Используется существующий аватар профиля')
 			}
 
 			const updateData: {
@@ -292,25 +275,13 @@ export default function EditProfilePage() {
 				updateData.newPassword = profileData.newPassword
 			}
 
-			console.log('Отправка данных для обновления профиля:', {
-				username: updateData.username,
-				email: updateData.email,
-				avatar: updateData.avatar ? 'Данные изображения присутствуют' : null,
-				oldPassword: updateData.oldPassword ? '********' : undefined,
-				newPassword: updateData.newPassword ? '********' : undefined,
-			})
 
 			// Отправка данных на сервер
 			await updateProfile(updateData)
-			console.log('Профиль успешно обновлен')
 
 			// Проверяем аватар после обновления профиля
 			await fetchProfile() // Обновляем данные пользователя
 			if (user && user.avatar) {
-				console.log(
-					'Аватар в обновленном профиле:',
-					user.avatar.substring(0, 30) + '...'
-				)
 			} else {
 				console.warn('Аватар не найден в обновленном профиле')
 			}
@@ -355,13 +326,6 @@ export default function EditProfilePage() {
 		)
 	}
 
-	console.log('Текущие данные формы:', {
-		...profileData,
-		avatar: profileData.avatar
-			? `${profileData.avatar.substring(0, 30)}...`
-			: null,
-		previewUrl: previewUrl ? `${previewUrl.substring(0, 30)}...` : null,
-	})
 
 	return (
 		<div className='container mx-auto px-4 py-8'>

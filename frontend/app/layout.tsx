@@ -5,9 +5,10 @@ import AuthProvider from '@/providers/AuthProvider'
 import { Montserrat } from 'next/font/google'
 import ClientInitializer from './ClientInitializer'
 import './globals.css'
+import { Toaster } from 'react-hot-toast'
 
 const montserrat = Montserrat({
-	subsets: ['latin', 'cyrillic'],
+	subsets: ['latin', 'cyrillic', 'cyrillic-ext'],
 })
 
 export const metadata = {
@@ -22,11 +23,11 @@ export const metadata = {
 		'домбыра тюнер',
 		'домбыра оқыту',
 	],
+	metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
 	openGraph: {
 		title: 'Dombra Master - Домбыраға арналған интерактивті платформа',
 		description:
 			'Домбыра үйренушілерге арналған интерактивті платформа - ноталар жинағы, тюнер, оқыту видеолар және басқа да материалдар.',
-		url: 'https://dombyra-master.vercel.app',
 		siteName: 'Dombra Master',
 		images: [
 			{
@@ -66,6 +67,7 @@ export default function RootLayout({
 				<AuthProvider>
 					<ModalProvider>
 						<ClientInitializer />
+						<Toaster position='top-center' />
 						<Navbar />
 						<main className='flex-1 '>{children}</main>
 						<Footer />
