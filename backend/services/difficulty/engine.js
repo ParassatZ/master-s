@@ -38,10 +38,14 @@ function tempoBpm(text) {
 /** Расстояние от порожка до лада в долях мензуры */
 const pos = f => 1 - Math.pow(2, -f / 12)
 
-/** Строй: кварта (D–G) или квинта (D–A); при звуках ниже D нижняя струна опускается */
+/**
+ * Строй: кварта (D–G) или квинта (D–A). Нижняя струна опускается, только если звук ниже D
+ * встречается не реже чем в 2% событий: единичные низкие «ноты» — ошибки распознавания.
+ */
 function tuning(events) {
-	const min = Math.min(...events.flatMap(e => e.p))
-	const low = Math.min(OPEN_LOW, min)
+	const freq = {}
+	events.forEach(e => e.p.forEach(p => p < OPEN_LOW && (freq[p] = (freq[p] || 0) + 1)))
+	const low = Math.min(OPEN_LOW, ...Object.keys(freq).filter(p => freq[p] >= 0.02 * events.length && p >= OPEN_LOW - 5).map(Number))
 	// выбираем интервал строя по тому, какая открытая верхняя струна звучит чаще
 	let q4 = 0
 	let q5 = 0
