@@ -22,7 +22,7 @@ def pub():
     99:('Азамат қожа','Ә. Хасенов'),100:('Темірбектің төкпесі',N),102:('Күткенде',A),103:('Қосбасар V','Тәттімбет'),104:('Қосбасар VI','Тәттімбет'),105:('Ана толғауы',A),107:('Көңіл ашар','Түркеш'),111:('Хамаң толғауы',A),
     112:('Аңшылық','Дәулеткерей'),114:('Аңсау',N),115:('Би күйі','А. Жұбанов'),116:('Ақ жауын','С. Тұрысбеков'),117:('Атырау',A),120:('Ирең','Есір'),121:('Кәрі ақжелең',Y),122:('Ақжелең','Алтынай'),123:('Шалқыма',J),127:('Үлкен Қаратөс',Y),
     128:('Әке арманы','Белгісіз автор'),131:('Шалқыма',S),133:('Інілеріме','Т. Момбеков'),135:('Шәкәрім шаңырағы','А. Бекбосын'),137:('Бақтыбайдың әуені','Белгісіз автор'),138:('Домалатпай ақжелең',Y),139:('Ақсақ киік',K),
-    140:('Мұраттың төкпесі','Белгісіз автор'),142:('Аман бол, шешем, аман бол',K),143:('Сылқым қыз','Тәттімбет'),144:('Назқоңыр',S),145:('Тоғыз тарау',S),148:('Көш керуен','Белгісіз автор'),150:('Жима',K),151:('Арман','Ахмет Байтұрсынұлы'),
+    140:('Мұраттың төкпесі','Белгісіз автор'),142:('Аман бол, шешем, аман бол',K),143:('Сылқым қыз','Қыздарбек'),144:('Назқоңыр',S),145:('Тоғыз тарау',S),148:('Көш керуен','Белгісіз автор'),150:('Жима',K),151:('Арман','Ахмет Байтұрсынұлы'),
     170:('Домбыра','А. Сұлтанбеков'),171:('Күрішшілер биі','Белгісіз автор'),174:('Әсем қоңыр',D)}
     return t
 PUB = pub(); PACK = W + 'channel/'
@@ -35,6 +35,8 @@ def pages_of(files):
             subprocess.run(['pdftoppm', '-r', '160', '-gray', '-png', f, t], check=True); out += [Image.open(x).convert('L').copy() for x in sorted(glob.glob(t + '*.png'))]
         else: out.append(ImageOps.exif_transpose(Image.open(f)).convert('L'))
     return out
+# ноты с партией фортепиано или второй домбры: модель рассчитана на одну партию, сложность не указывается
+NO_SCORE = {2, 3, 47, 63, 100, 105, 123}
 def omr_rest():
     """Распознаёт страницы пакета, которых не было в исследовательском корпусе; те же файлы и имена, что у run_pages"""
     import run_pages as R, multiprocessing as mp; cat = json.load(open(TG + 'catalog.json')); J = []
@@ -48,7 +50,7 @@ def omr_rest():
     with mp.Pool(2, maxtasksperchild=40) as P: list(P.imap(R.job, J))
 def events(i):
     s = []
-    for q in sorted(glob.glob(f'{W}pages_json/T_{i:03d}_*.json')):
+    for q in sorted(glob.glob(f'{W}pages_json/T_{i:03d}_*.json'))[:C.FIRST_PAGES.get(i)]:
         r = json.load(open(q)); s += [] if isinstance(r, dict) else r
     return omr.to_events(s)
 def score(m, ev, tempo=None):
@@ -66,10 +68,10 @@ def main():
     if sys.argv[1:] == ['base']: return
     os.makedirs(PACK, exist_ok=True); cat = json.load(open(TG + 'catalog.json')); out = []
     for i, (t, c) in PUB.items():
-        name = f'kanal-{i:03d}.pdf'; im = pages_of([f for f in cat[i]['files'] if not f.endswith(('.m4a', '.mp3', '.docx'))])
+        name = f'kanal-{i:03d}.pdf'; im = pages_of([f for f in cat[i]['files'] if not f.endswith(('.m4a', '.mp3', '.docx'))])[:C.FIRST_PAGES.get(i)]
         if not os.path.exists(PACK + name):
             im = [x.resize((1240, round(x.height * 1240 / x.width)), Image.LANCZOS) for x in im]
             im[0].save(PACK + name, save_all=True, append_images=im[1:], resolution=150, quality=45)
-        out.append(score(dict(title=t, composer=c, file=name, tempo=None, pages=len(im)), events(i)))
+        out.append(score(dict(title=t, composer=c, file=name, tempo=None, pages=len(im)), events(i) if i not in NO_SCORE and len(events(i)) >= 80 * len(im) else []))
     json.dump(out, open(PACK + 'catalog.json', 'w'), ensure_ascii=False, indent=1); print('пакет', len(out), 'без оценки', sum(not m['difficulty'] for m in out))
 if __name__ == '__main__': omr_rest() if sys.argv[1:] == ['omr'] else main()

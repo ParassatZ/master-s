@@ -25,11 +25,9 @@ if __name__ == '__main__':
     for (t, p), (_, q) in zip(C.K[:-1], C.K[1:]):
         if C.lookup(C.GRADE, t, 'Құрманғазы') or C.lookup(C.GRADE2, t, 'Құрманғазы'):
             J += [(f'K_{k:03d}', K, k) for k in range(p + C.K_OFFSET, q + C.K_OFFSET + 1)]
-    FREE = ('Құрм', 'Дәул', 'Тәттімбет', 'Қазанғап', 'Сейтек', 'Түркеш', 'Есбай', 'Есір', 'Дина', 'Махамбет', 'Құлшар', 'Боғда', 'Халық', 'Х.', 'Алтынай', 'Раздық')
     for i, x in enumerate(json.load(open(T + 'catalog.json'))):
-        n = 0; cap = x['title'] + x['caption']
-        lab = any(x['title'].lower().startswith(m[0].lower()) and m[1].lower() in x['composer'].lower() for m in C.T)
-        if not (lab or x['composer'].startswith(FREE)) or 'дауыс' in cap or 'сандық' in cap or 'ансамбль' in cap or len(x['files']) > 8: continue
+        n = 0
+        if not C.in_corpus(x): continue
         for f in x['files']:
             if 'А_Т' in f or f.startswith(('files/9_', 'files/10_')) or f.endswith(('.m4a', '.docx', '.mp3')): continue
             if f.endswith('.pdf'):

@@ -38,8 +38,8 @@ def main():
         add(out, 'Библиотека', t, c, s[a:b], extra=dict(tempo=tempo, file=f))
     cat = json.load(open(TG + 'catalog.json')); seen = set()
     for i, x in enumerate(cat):
-        ps = sorted(glob.glob(f'{P}T_{i:03d}_*.json'))
-        if not ps: continue
+        ps = sorted(glob.glob(f'{P}T_{i:03d}_*.json'))[:C.FIRST_PAGES.get(i)]
+        if not ps or not C.in_corpus(x): continue
         s = []
         for q in ps:
             r = json.load(open(q)); s += [] if isinstance(r, dict) else r

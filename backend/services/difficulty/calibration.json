@@ -1,28 +1,28 @@
 {
  "note": "медианы по 134 записям; веса по 66 кюям школьной программы, lambda=1; границы уровней — терцили индекса",
  "half": {
-  "shift": 1.9734,
-  "bigShift": 2.3971,
-  "stretch": 0.307,
-  "register": 6.5458,
+  "shift": 1.9465,
+  "bigShift": 2.4773,
+  "stretch": 0.3082,
+  "register": 6.486,
   "fretted2": 0.485,
-  "independence": 0.1137,
+  "independence": 0.1151,
   "density": 3.8671,
-  "fast": 0.2266,
-  "rhythmEntropy": 2.4509,
-  "meterVar": 0.3398,
+  "fast": 0.2235,
+  "rhythmEntropy": 2.4419,
+  "meterVar": 0.3409,
   "length": 697.5,
-  "vocabulary": 4.445
+  "vocabulary": 4.4422
  },
  "cut": [
   4.74,
-  5.24
+  5.23
  ],
  "weights": {
   "left": 0.0,
   "strings": 0.0,
-  "right": 0.212,
-  "rhythm": 0.051,
-  "volume": 0.737
+  "right": 0.211,
+  "rhythm": 0.045,
+  "volume": 0.744
  }
 }

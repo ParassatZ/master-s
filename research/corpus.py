@@ -57,3 +57,13 @@ def lookup(table, title, composer):
             t, _, c = n.partition('|')
             if t.lower() == base.lower() and (not c or c[:5].lower() in composer.lower()): return g
     return None
+
+# записи канала, к которым приложены страницы других произведений: сколько первых страниц относится к кюю
+FIRST_PAGES = {60: 4, 121: 3, 143: 2}
+
+# из канала в корпус входят одноголосные кюи с известным классом и традиционные кюи (правило задано до расчётов)
+FREE = ('Құрм', 'Дәул', 'Тәттімбет', 'Қазанғап', 'Сейтек', 'Түркеш', 'Есбай', 'Есір', 'Дина', 'Махамбет', 'Құлшар', 'Боғда', 'Халық', 'Х.', 'Алтынай', 'Раздық')
+def in_corpus(x):
+    cap = x['title'] + x['caption']
+    lab = any(x['title'].lower().startswith(m[0].lower()) and m[1].lower() in x['composer'].lower() for m in T)
+    return (lab or x['composer'].startswith(FREE)) and not any(w in cap for w in ('дауыс', 'сандық', 'ансамбль')) and len(x['files']) <= 8

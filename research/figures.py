@@ -102,7 +102,7 @@ def shots():
     from PIL import Image
     D = 'data/work/shots/'
     def crop(n, o, h): im = Image.open(D + n).convert('RGB'); im.crop((0, 0, im.width, min(h, im.height))).save(f'fig/{o}.png')
-    crop('02-library.png', 's_lib', 820); crop('03-piece.png', 's_piece', 1150); crop('06-learn-start.png', 's_learn', 1420)
+    crop('02-library.png', 's_lib', 820); crop('03-piece.png', 's_piece', 1420); crop('06-learn-start.png', 's_learn', 1420)
     ims = [Image.open(D + n).convert('RGB').crop((0, 0, 390, 1040)) for n in ('11-m-home.png', '13-m-learn.png', '14-m-tuner.png')]; s = Image.new('RGB', (390 * 3 + 80, 1040), 'white'); [s.paste(im, (i * 430, 0)) for i, im in enumerate(ims)]; s.save('fig/s_mob.png')
 if __name__ == '__main__':
     import os; os.makedirs('fig', exist_ok=True)
