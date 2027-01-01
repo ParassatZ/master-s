@@ -1,5 +1,5 @@
 name: Проверка
-on: [push, pull_request]
+on: { push: { branches-ignore: [screens] }, pull_request: {} }
 permissions: { contents: read }
 jobs:
   backend:
@@ -37,3 +37,18 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: screens, path: e2e/screens }
+  # Скриншоты для README: отдельная ветка без истории, код не трогает
+  screens:
+    needs: site
+    if: github.event_name == 'push' && github.ref_name != 'screens'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: screens, path: s }
+      - working-directory: s
+        env: { T: '${{ github.token }}' }
+        run: |
+          git init -q -b screens && git add . 
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Скриншоты ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:$T@github.com/$GITHUB_REPOSITORY" screens
